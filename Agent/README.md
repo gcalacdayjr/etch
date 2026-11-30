@@ -28,9 +28,10 @@ The client-side is a static Single-Page Application (SPA) using Vanilla JavaScri
 ### 2. Backend API (Cloudflare Workers)
 * **`worker/URL_API.js`:** The centralized edge controller. It implements open CORS headers (`Access-Control-Allow-Origin: *`) for broad accessibility where needed. It parses JSON payloads and routes actions via a master `switch` statement.
   * **Core Actions:** `login`, `updateProfileDetails`, `updateAccountPassword`, `uploadSignature`, `uploadLogo`, `uploadAvatar`.
-  * **Dashboard/Projects:** `getDashboardData`, `addFixedCost`, `getProjectList`, `createProject`, `getProjectLedger`, `addExpense`, `updateProjectStatus`, `updateProjectCustomer`, `toggleProjectTax`, `getStatementOfAccount`.
+  * **Dashboard/Projects:** `getDashboardData`, `addFixedCost`, `getProjectList`, `createProject`, `getProjectLedger`, `addExpense`, `addLedgerEntries` (saves several ledger entries atomically), `updateProjectStatus`, `updateProjectCustomer`, `toggleProjectTax`, `getStatementOfAccount`.
   * **Quotations/Customers:** `getUserQuotations`, `deleteQuotation`, `restoreQuotation`, `updateQuotationStatus`, `getQuotationDetail`, `processForm`, `editQuotation`, `getCustomers`, `saveCustomer`, `deleteDbCustomer`.
   * **External Feeds:** `ProfessionalFinanceDashboard` — A specialized endpoint that queries the database, calculates the net income for completed projects and global expenses, and returns a strictly formatted JSON Standard Data Contract designed to feed the master Financial Dashboard.
+* **`worker/migrations/`:** One-off D1 SQL (indexes and the unique quotation-number constraint). Run manually in the D1 console or with `wrangler d1 execute`; not deployed with the Pages upload. Multi-row writes (quotation create/edit, ledger entries) use `db.batch()` so they succeed or fail as a unit.
 * **`GAS/code.gs`:** A Google Apps Script web app acting as a microservice for processing Base64 image strings and storing them into designated Google Drive folders, returning the public URL back to the Worker.
 
 ### 3. Database Layer (Cloudflare D1 - Serverless SQLite)

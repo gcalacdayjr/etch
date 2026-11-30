@@ -658,6 +658,8 @@ document.getElementById('recordForm')?.addEventListener('submit', async (e) => {
     let allSuccess = true;
     let errorMsg = '';
 
+    // Collect every entry first, then save them in ONE request so they are stored all-or-nothing.
+    const entries = [];
     for (const entryEl of entryEls) {
         const idxMatch = entryEl.id.match(/record-entry-(\d+)/);
         if (!idxMatch) continue;
@@ -673,26 +675,30 @@ document.getElementById('recordForm')?.addEventListener('submit', async (e) => {
         let fileData = null;
         if (file) fileData = await compressImageToWebP(file);
 
-        const isAbono = document.getElementById(`recIsAbono_${idx}`)?.checked || false;
-        const abonoAmt = document.getElementById(`recAbonoAmt_${idx}`)?.value || '';
-
-        const res = await apiCall("addExpense", {
-            projectId: currentProject.id,
-            projectName: currentProject.name,
+        entries.push({
             type,
             description: desc,
             amount: amt,
+            image: fileData,
+            isAbono: document.getElementById(`recIsAbono_${idx}`)?.checked || false,
+            abonoAmount: document.getElementById(`recAbonoAmt_${idx}`)?.value || ''
+        });
+    }
+
+    if (entries.length === 0) {
+        allSuccess = false;
+        errorMsg = 'Please fill in at least one complete entry.';
+    } else {
+        const res = await apiCall("addLedgerEntries", {
+            projectId: currentProject.id,
+            projectName: currentProject.name,
             agentName: targetAgentName,
             agentId: targetAgentId,
-            image: fileData,
-            isAbono,
-            abonoAmount: abonoAmt
+            entries
         });
-
         if (!res.success) {
             allSuccess = false;
             errorMsg = res.message || 'Unknown error';
-            break;
         }
     }
 

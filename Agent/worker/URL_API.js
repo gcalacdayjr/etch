@@ -31,6 +31,7 @@ export default {
         case 'createProject': responsePayload = await handleCreateProject(env.DB, data); break;
         case 'getProjectLedger': responsePayload = await handleGetProjectLedger(env.DB, data); break;
         case 'addExpense': responsePayload = await handleAddExpense(env.DB, env, data); break;
+        case 'addLedgerEntries': responsePayload = await handleAddLedgerEntries(env.DB, env, data); break;
         case 'updateProjectStatus': responsePayload = await handleUpdateProjectStatus(env.DB, data); break;
         case 'updateProjectCustomer': responsePayload = await handleUpdateProjectCustomer(env.DB, data); break;
         case 'toggleProjectTax': responsePayload = await handleToggleTax(env.DB, data); break;
@@ -368,6 +369,43 @@ async function handleAddExpense(db, env, data) {
   } catch (e) { return { success: false, message: e.toString() }; }
 }
 
+// Saves several ledger entries (and their optional abonos) in one atomic batch.
+async function handleAddLedgerEntries(db, env, data) {
+  try {
+    const entries = Array.isArray(data.entries) ? data.entries : [];
+    if (entries.length === 0) return { success: false, message: "No entries to save." };
+
+    const allowedTypes = ['Sales', 'Payment', 'Expense', 'Deduction', 'Abono'];
+    const insertSql = `INSERT INTO project_ledger (id, project_id, type, description, amount, agent_name, agent_id, receipt_url, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`;
+    const stmts = [];
+
+    // Validate everything and upload receipts BEFORE touching the database.
+    for (const [i, e] of entries.entries()) {
+      const amount = Number(e.amount);
+      if (!allowedTypes.includes(e.type)) return { success: false, message: `Entry ${i + 1}: invalid record type.` };
+      if (!e.description || !String(e.description).trim()) return { success: false, message: `Entry ${i + 1}: description is required.` };
+      if (!Number.isFinite(amount)) return { success: false, message: `Entry ${i + 1}: invalid amount.` };
+
+      let receiptUrl = null;
+      if (e.image) {
+        const gasRes = await proxyToGAS(env.GAS_URL, { action: 'uploadFile', data: { base64: e.image, fileName: `Receipt_${Date.now()}_${i}`, subFolder: data.projectName } });
+        if (gasRes && gasRes.fileUrl) receiptUrl = gasRes.fileUrl;
+      }
+
+      stmts.push(db.prepare(insertSql).bind(crypto.randomUUID(), data.projectId, e.type, e.description, amount, data.agentName, data.agentId, receiptUrl));
+
+      if (e.type === 'Expense' && e.isAbono && e.abonoAmount) {
+        const abonoAmount = Number(e.abonoAmount);
+        if (!Number.isFinite(abonoAmount)) return { success: false, message: `Entry ${i + 1}: invalid abono amount.` };
+        stmts.push(db.prepare(insertSql).bind(crypto.randomUUID(), data.projectId, 'Abono', e.description + " (Abono)", abonoAmount, data.agentName, data.agentId, null));
+      }
+    }
+
+    await db.batch(stmts); // all rows are saved together or not at all
+    return { success: true, saved: entries.length };
+  } catch (err) { return { success: false, message: err.toString() }; }
+}
+
 async function handleUpdateProjectStatus(db, data) {
   if (data.status === 'Delivered') {
       await db.prepare("UPDATE projects SET status = ?, invoice_number = ?, invoice_date = ?, due_date = ? WHERE name = ?")
@@ -494,37 +532,54 @@ async function handleProcessForm(db, data) {
 
     const quoteId = crypto.randomUUID();
     const today = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-    const countRes = await db.prepare("SELECT COUNT(*) as cnt FROM quotations WHERE quotation_number LIKE ?").bind(`Q${today}%`).first();
-    const seq = String((countRes ? countRes.cnt : 0) + 1).padStart(4, '0');
-    const qNumber = `Q${today}${seq}`;
-
-    await db.prepare(`
-      INSERT INTO quotations (id, quotation_number, customer_name, customer_tin, customer_address, prepared_by, prepared_by_id, status, is_deleted, created_at, payment_terms, customer_id)
-      VALUES (?, ?, ?, ?, ?, ?, ?, 'Sent', 0, datetime('now'), ?, ?)
-    `).bind(
-      quoteId, qNumber,
-      data.customerName,
-      data.customerTIN || '',
-      data.customerAddress || '',
-      data.preparedBy,
-      data.preparedById,
-      data.paymentTerms || '',
-      customerId
-    ).run();
-
     const items = data.itemDescription || [];
-    for (let i = 0; i < items.length; i++) {
-      const itemId = crypto.randomUUID();
-      await db.prepare(`
-        INSERT INTO quotation_items (id, quotation_id, description, quantity, unit_cost)
-        VALUES (?, ?, ?, ?, ?)
-      `).bind(
-        itemId, quoteId,
-        items[i],
-        Number(data.quantity[i]) || 1,
-        Number(data.unitCost[i]) || 0
-      ).run();
+
+    // The quotation and all its items are saved in one atomic batch. If two people save at the
+    // same moment and the number collides (needs the unique index in worker/migrations), retry with the next number.
+    let qNumber = '';
+    let saved = false;
+    let lastErr = null;
+    for (let attempt = 0; attempt < 5 && !saved; attempt++) {
+      const countRes = await db.prepare("SELECT COUNT(*) as cnt FROM quotations WHERE quotation_number LIKE ?").bind(`Q${today}%`).first();
+      const seq = String((countRes ? countRes.cnt : 0) + 1 + attempt).padStart(4, '0');
+      qNumber = `Q${today}${seq}`;
+
+      const stmts = [
+        db.prepare(`
+          INSERT INTO quotations (id, quotation_number, customer_name, customer_tin, customer_address, prepared_by, prepared_by_id, status, is_deleted, created_at, payment_terms, customer_id)
+          VALUES (?, ?, ?, ?, ?, ?, ?, 'Sent', 0, datetime('now'), ?, ?)
+        `).bind(
+          quoteId, qNumber,
+          data.customerName,
+          data.customerTIN || '',
+          data.customerAddress || '',
+          data.preparedBy,
+          data.preparedById,
+          data.paymentTerms || '',
+          customerId
+        )
+      ];
+      for (let i = 0; i < items.length; i++) {
+        stmts.push(db.prepare(`
+          INSERT INTO quotation_items (id, quotation_id, description, quantity, unit_cost)
+          VALUES (?, ?, ?, ?, ?)
+        `).bind(
+          crypto.randomUUID(), quoteId,
+          items[i],
+          Number(data.quantity[i]) || 1,
+          Number(data.unitCost[i]) || 0
+        ));
+      }
+
+      try {
+        await db.batch(stmts);
+        saved = true;
+      } catch (err) {
+        lastErr = err;
+        if (!/UNIQUE|constraint/i.test(String(err))) throw err;
+      }
     }
+    if (!saved) throw lastErr || new Error("Could not allocate a quotation number.");
 
     return { success: true, quotationNumber: qNumber };
   } catch (e) { return { success: false, message: e.toString() }; }
@@ -542,33 +597,34 @@ async function handleEditQuotation(db, data) {
       return { success: false, message: "Cannot edit an Approved quotation." };
     }
 
-    await db.prepare(`
-      UPDATE quotations
-      SET customer_name = ?, customer_tin = ?, customer_address = ?, payment_terms = ?
-      WHERE quotation_number = ?
-    `).bind(
-      data.customerName,
-      data.customerTIN || '',
-      data.customerAddress || '',
-      data.paymentTerms || '',
-      data.qNumber
-    ).run();
-
-    await db.prepare("DELETE FROM quotation_items WHERE quotation_id = ?").bind(q.id).run();
-
     const items = data.itemDescription || [];
+    // Header update, item delete and item re-insert run as one atomic batch, so a failure can't wipe the items.
+    const stmts = [
+      db.prepare(`
+        UPDATE quotations
+        SET customer_name = ?, customer_tin = ?, customer_address = ?, payment_terms = ?
+        WHERE quotation_number = ?
+      `).bind(
+        data.customerName,
+        data.customerTIN || '',
+        data.customerAddress || '',
+        data.paymentTerms || '',
+        data.qNumber
+      ),
+      db.prepare("DELETE FROM quotation_items WHERE quotation_id = ?").bind(q.id)
+    ];
     for (let i = 0; i < items.length; i++) {
-      const itemId = crypto.randomUUID();
-      await db.prepare(`
+      stmts.push(db.prepare(`
         INSERT INTO quotation_items (id, quotation_id, description, quantity, unit_cost)
         VALUES (?, ?, ?, ?, ?)
       `).bind(
-        itemId, q.id,
+        crypto.randomUUID(), q.id,
         items[i],
         Number(data.quantity[i]) || 1,
         Number(data.unitCost[i]) || 0
-      ).run();
+      ));
     }
+    await db.batch(stmts);
 
     return { success: true };
   } catch (e) { return { success: false, message: e.toString() }; }
