@@ -9,7 +9,7 @@ The project relies on a highly modular, decoupled stack running entirely on Clou
 ### 1. Frontend (Cloudflare Pages)
 The client-side is a static Single-Page Application (SPA) using Vanilla JavaScript, TailwindCSS, and FontAwesome. JavaScript is split by domain into classic (non-module) scripts residing inside a `js/` directory. They share state through globals on `window`, so load order matters.
 
-* **`index.html` & `styles.css`:** Main entry point, the static layout shell, sidebar navigation, and global styling. `index.html` loads the app through plain `<script>` tags in this fixed order: `components.js`, `globals.js`, `router.js`, `ui.js`, `privacy.js`, `dashboard.js`, `project.js`, `ledger.js`, `customer.js`, `quotation-form.js`, `quotation-history.js`, `quotation_pdf.js`. Do not add `type="module"`: files rely on shared `var` globals and inline `onclick` handlers. Includes navigations for Dashboard, Projects, Quotations, Customers, and Settings.
+* **`index.html` & `styles.css`:** Main entry point, the static layout shell, sidebar navigation, and global styling. `index.html` loads the app through plain `<script>` tags in this fixed order: `components.js`, `globals.js`, `router.js`, `ui.js`, `privacy.js`, `dashboard.js`, `project.js`, `ledger.js`, `customer.js`, `quotation-form.js`, `quotation-history.js`, `quotation_pdf.js`, `soa_pdf.js`. Do not add `type="module"`: files rely on shared `var` globals and inline `onclick` handlers. Includes navigations for Dashboard, Projects, Quotations, Customers, and Settings.
 * **`js/globals.js`:** Core configurations, state management (currently active user, role), shared utilities (currency formatters, date formatters, UI toasts, loaders), and centralized API fetch wrappers. 
 * **`js/components.js`:** Manages dynamic injection of repetitive HTML components like navigation bars, headers, and specific modal layouts (including the Statement of Accounts, Invoice Details, SOA PDF Preview, and Project Customer Edit modals) to keep `index.html` cleaner.
 * **`js/router.js`:** Hash-based client-side router. Manages view toggling, authentication checks, and initialization of the active view based on the route.
@@ -21,8 +21,9 @@ The client-side is a static Single-Page Application (SPA) using Vanilla JavaScri
 * **`js/quotation_pdf.js`:** Handles the client-side generation and rendering of Quotations into printable/downloadable formats.
 * **`js/soa_pdf.js`:** Handles the client-side generation, scaling, previewing, and rendering of the Statement of Account (SOA) into printable/downloadable PDF formats.
 * **`js/customer.js`:** Manages the CRM aspect, handling saving, updating, fetching, and deleting customer records (Name, TIN, Address).
-* **`js/pwa.js`:** Generates and registers the service worker (`sw.js`) utilizing individual `cache.add` methods (instead of a blanket `addAll`) to prevent caching execution failures. It handles the dynamic blob creation and PWA installability prompts.
-* **`js/privacy.js`:** Renders the static privacy policy and terms of service views.
+* **`sw.js`:** The service worker (registered from `globals.js`). Network-first with a cache fallback for same-origin GET requests, so users always get the latest files when online. Bump `CACHE_NAME` when changing the asset list.
+* **`js/pwa.js`:** Legacy blob-based manifest/service-worker generator. It is not loaded by `index.html`; `sw.js` is the active service worker.
+* **`js/privacy.js`:** The amount-hiding (privacy) toggle: `fmt()` currency formatter and `toggleAmountVisibility()`.
 
 ### 2. Backend API (Cloudflare Workers)
 * **`worker/URL_API.js`:** The centralized edge controller. It implements open CORS headers (`Access-Control-Allow-Origin: *`) for broad accessibility where needed. It parses JSON payloads and routes actions via a master `switch` statement.
@@ -48,7 +49,7 @@ The database uses Universally Unique Identifiers (UUIDs) for all primary keys, g
 When asked to add features, debug, or refactor, you must strictly adhere to the following rules:
 
 1. **Enforce the Architecture via File Separation:** Group logic into its specific domain file inside the `js/` directory. 
-2. **No Build Step / Classic Scripts:** Do not suggest npm packages, Webpack, or JS frameworks (React/Vue). Rely exclusively on native browser Web APIs. Scripts are classic `<script>` files sharing globals; expose anything used by inline `onclick` handlers on `window`, and keep the load order in `index.html` correct.
+2. **No Build Step / Classic Scripts:** Do not suggest npm packages, Webpack, or JS frameworks (React/Vue). Rely exclusively on native browser Web APIs. Scripts are classic `<script>` files sharing globals. Escape any user-supplied text with `escapeHtml()` before putting it in `innerHTML`, and use `jsAttr()` for values inside inline `onclick` handlers (both in `globals.js`). Parse DB timestamps with `parseDbDate()` (D1 stores UTC); expose anything used by inline `onclick` handlers on `window`, and keep the load order in `index.html` correct.
 3. **Strict Static Deployment Constraints:** The frontend is deployed via Cloudflare Pages drag-and-drop, which ONLY allows `.html`, `.css`, and `.js` files. Any necessary JSON configurations (like a PWA manifest) must be generated dynamically in memory using JavaScript Blobs.
 4. **Database & Security Integrity:** All new database records MUST utilize `crypto.randomUUID()` for primary keys unless auto-incrementing is strictly required by the legacy schema. 
 5. **Always Provide Full Codes:** When providing code updates or generating missing files, output the complete, unabbreviated code. Never truncate blocks using placeholders like `// ... rest of the code here`.

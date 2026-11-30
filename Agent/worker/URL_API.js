@@ -231,7 +231,10 @@ async function handleGetDashboardData(db, data) {
         return p; 
     });
     
-    const fixedCosts = allLedgers.filter(l => l.project_id === 'GLOBAL' && l.type === 'FixedCost');
+    // Fixed costs are company-wide figures: only Superusers receive them.
+    const fixedCosts = role === 'Superuser'
+      ? allLedgers.filter(l => l.project_id === 'GLOBAL' && l.type === 'FixedCost')
+      : [];
     
     return { success: true, data: { projects, fixedCosts, customers } };
   } catch (e) { return { success: false, message: e.toString() }; }
@@ -352,14 +355,15 @@ async function handleAddExpense(db, env, data) {
       const gasRes = await proxyToGAS(env.GAS_URL, { action: 'uploadFile', data: { base64: data.image, fileName: `Receipt_${Date.now()}`, subFolder: data.projectName } });
       if (gasRes && gasRes.fileUrl) receiptUrl = gasRes.fileUrl;
     }
-    const ledgerId = crypto.randomUUID();
-    await db.prepare(`INSERT INTO project_ledger (id, project_id, type, description, amount, agent_name, agent_id, receipt_url, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`)
-      .bind(ledgerId, data.projectId, data.type, data.description, Number(data.amount), data.agentName, data.agentId, receiptUrl).run();
+    const insertSql = `INSERT INTO project_ledger (id, project_id, type, description, amount, agent_name, agent_id, receipt_url, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`;
+    const stmts = [
+      db.prepare(insertSql).bind(crypto.randomUUID(), data.projectId, data.type, data.description, Number(data.amount), data.agentName, data.agentId, receiptUrl)
+    ];
     if (data.type === 'Expense' && data.isAbono && data.abonoAmount) {
-      const abonoId = crypto.randomUUID();
-      await db.prepare(`INSERT INTO project_ledger (id, project_id, type, description, amount, agent_name, agent_id, receipt_url, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`)
-        .bind(abonoId, data.projectId, 'Abono', data.description + " (Abono)", Number(data.abonoAmount), data.agentName, data.agentId, null).run();
+      stmts.push(db.prepare(insertSql).bind(crypto.randomUUID(), data.projectId, 'Abono', data.description + " (Abono)", Number(data.abonoAmount), data.agentName, data.agentId, null));
     }
+    // batch() runs the statements atomically: the expense and its abono are saved together or not at all.
+    await db.batch(stmts);
     return { success: true };
   } catch (e) { return { success: false, message: e.toString() }; }
 }

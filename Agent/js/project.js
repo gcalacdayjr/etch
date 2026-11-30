@@ -13,7 +13,7 @@ function populateAgentDropdowns() {
     
     agents.forEach(a => {
         const name = a.name || a.username;
-        const opt = `<option value="${a.id}" data-name="${name}">${name}</option>`;
+        const opt = `<option value="${escapeHtml(a.id)}" data-name="${escapeHtml(name)}">${escapeHtml(name)}</option>`;
         mainOpts += opt;
         coOpts += opt;
     });
@@ -31,7 +31,7 @@ async function openNewProjectModal() {
     if (custRes.success) {
         const select = document.getElementById('newProjCustomer');
         if (select) {
-            const opts = custRes.data.map(c => `<option value="${c.id}">${c.name}</option>`);
+            const opts = custRes.data.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`);
             select.innerHTML = '<option value="">-- Select Customer --</option>' + opts.join('');
         }
     }
@@ -41,7 +41,7 @@ async function openNewProjectModal() {
     if (res.success) {
         const select = document.getElementById('newProjQuotation');
         if (select) {
-            const opts = res.data.filter(q => q.status === 'Approved').map(q => `<option value="${q.quotation_number}">${q.quotation_number} - ${q.customer_name}</option>`);
+            const opts = res.data.filter(q => q.status === 'Approved').map(q => `<option value="${escapeHtml(q.quotation_number)}">${escapeHtml(q.quotation_number)} - ${escapeHtml(q.customer_name)}</option>`);
             select.innerHTML = '<option value="">-- Select Approved Quotation --</option>' + opts.join('');
         }
     }

@@ -7,6 +7,7 @@ var sessionUser = "", sessionPass = "", sessionId = ""; // sessionId = UUID
 var sessionName = "", sessionDisplayName = "", sessionEmail = "", sessionContact = "", sessionRole = "";
 var sessionHasSig = false;
 var sessionAvatarUrl = null;
+var sessionSignatureUrl = "";
 var sessionAgents = []; // [{ id, username }]
 
 // --- APP CONFIG (loaded at login) ---
@@ -64,6 +65,32 @@ async function compressImageToWebP(file) {
       };
     };
   });
+}
+
+// --- SAFE-RENDER HELPERS ---
+// Escape text before it goes into innerHTML / attributes.
+function escapeHtml(s) {
+    return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+// Turn a value into a safe JS string literal for use inside an inline onclick="..." attribute.
+// Usage: onclick="fn(${jsAttr(value)})"  (no surrounding quotes)
+function jsAttr(s) { return escapeHtml(JSON.stringify(String(s == null ? '' : s))); }
+
+// --- DATE HELPERS ---
+// D1 stores UTC as 'YYYY-MM-DD HH:MM:SS' (no zone). Parse it as UTC, not local time.
+function parseDbDate(s) {
+    if (!s) return new Date(NaN);
+    if (s instanceof Date) return s;
+    const str = String(s);
+    if (/[TZ]|[+-]\d\d:?\d\d$/.test(str)) return new Date(str);
+    return new Date(str.replace(' ', 'T') + 'Z');
+}
+// 'YYYY-MM-DD' in the viewer's local time zone.
+function localDateStr(d) {
+    const p = n => String(n).padStart(2, '0');
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
 }
 
 // Helper: get agent UUID by username from sessionAgents list

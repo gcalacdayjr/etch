@@ -171,6 +171,7 @@ const UIManager = {
             sessionRole = res.role;
             sessionHasSig = res.hasSignature;
             sessionAvatarUrl = res.avatarUrl || null;
+            sessionSignatureUrl = res.signatureUrl || "";
 
             sessionLogo1 = res.logo1Url || "";
             sessionLogo2 = res.logo2Url || "";

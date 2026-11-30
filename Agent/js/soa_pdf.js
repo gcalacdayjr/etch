@@ -24,18 +24,18 @@ async function openSOAPDFPreview(projectData) {
         document.getElementById('soa-pdf-due-date').textContent = projectData.due_date ? new Date(projectData.due_date).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: '2-digit' }) : 'N/A';
 
         // 2. Populate Logos globally saved in the session
-        if (typeof sessionLogo1Url !== 'undefined' && sessionLogo1Url) {
-            document.getElementById('soa-pdf-logo-1').src = sessionLogo1Url;
+        if (typeof sessionLogo1 !== 'undefined' && sessionLogo1) {
+            document.getElementById('soa-pdf-logo-1').src = formatImageUrl(sessionLogo1);
         }
-        if (typeof sessionLogo2Url !== 'undefined' && sessionLogo2Url) {
-            document.getElementById('soa-pdf-logo-2').src = sessionLogo2Url;
+        if (typeof sessionLogo2 !== 'undefined' && sessionLogo2) {
+            document.getElementById('soa-pdf-logo-2').src = formatImageUrl(sessionLogo2);
         }
 
         // 3. Populate Preparer Signature
         document.getElementById('soa-pdf-prep-by').textContent = typeof sessionName !== 'undefined' ? sessionName : 'Admin';
         if (typeof sessionSignatureUrl !== 'undefined' && sessionSignatureUrl) {
             const sigImg = document.getElementById('soa-pdf-prep-sig');
-            sigImg.src = sessionSignatureUrl;
+            sigImg.src = formatImageUrl(sessionSignatureUrl);
             sigImg.style.visibility = 'visible';
         }
 
@@ -56,7 +56,7 @@ async function openSOAPDFPreview(projectData) {
             tbody.innerHTML += `
                 <tr>
                     <td style="border: 0.5pt solid #000; padding: 4px 12px; text-align: center;">${new Date(sale.created_at).toLocaleDateString()}</td>
-                    <td style="border: 0.5pt solid #000; padding: 4px 12px;">${sale.description || 'Project Total Amount'}</td>
+                    <td style="border: 0.5pt solid #000; padding: 4px 12px;">${escapeHtml(sale.description || 'Project Total Amount')}</td>
                     <td style="border: 0.5pt solid #000; padding: 4px 12px; text-align: right;">${Number(sale.amount).toLocaleString('en-US', {minimumFractionDigits: 2})}</td>
                     <td style="border: 0.5pt solid #000; padding: 4px 12px; text-align: right;">-</td>
                 </tr>
@@ -69,7 +69,7 @@ async function openSOAPDFPreview(projectData) {
             tbody.innerHTML += `
                 <tr>
                     <td style="border: 0.5pt solid #000; padding: 4px 12px; text-align: center;">${new Date(payment.created_at).toLocaleDateString()}</td>
-                    <td style="border: 0.5pt solid #000; padding: 4px 12px;">Payment: ${payment.description || 'Received'}</td>
+                    <td style="border: 0.5pt solid #000; padding: 4px 12px;">Payment: ${escapeHtml(payment.description || 'Received')}</td>
                     <td style="border: 0.5pt solid #000; padding: 4px 12px; text-align: right;">-</td>
                     <td style="border: 0.5pt solid #000; padding: 4px 12px; text-align: right;">${Number(payment.amount).toLocaleString('en-US', {minimumFractionDigits: 2})}</td>
                 </tr>

@@ -185,7 +185,7 @@ const QuotationHistoryManager = {
 
             div.innerHTML = `
                 ${deleteBtn}
-                <h3 class="font-bold text-base text-gray-800 pr-8 mb-1 truncate">${q.customer_name}</h3>
+                <h3 class="font-bold text-base text-gray-800 pr-8 mb-1 truncate">${escapeHtml(q.customer_name)}</h3>
                 <div class="flex justify-between items-center mb-1">
                     <p class="text-xs font-bold text-indigo-600">#${q.quotation_number}</p>
                     <p class="text-[10px] text-gray-500">${qDate}</p>
@@ -244,7 +244,7 @@ const QuotationHistoryManager = {
             div.innerHTML = `
                 <div class="shrink-0 w-7 h-7 rounded-md bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 font-bold text-[10px]">${sequenceNumber}</div>
                 <div class="flex-1 min-w-0 flex flex-col justify-center">
-                    <h3 class="text-xs font-bold text-gray-900 leading-tight truncate" title="${q.customer_name}">${q.customer_name}</h3>
+                    <h3 class="text-xs font-bold text-gray-900 leading-tight truncate" title="${escapeHtml(q.customer_name)}">${escapeHtml(q.customer_name)}</h3>
                     <p class="text-[9px] text-gray-500 truncate mt-0.5"><span class="font-bold text-indigo-400">#${q.quotation_number}</span> &bull; ${qDate}</p>
                 </div>
                 <div class="shrink-0 flex flex-col items-end justify-center">

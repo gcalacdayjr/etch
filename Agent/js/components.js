@@ -555,7 +555,6 @@ const AppComponents = {
                                 <label class="block text-xs font-bold mb-1 text-gray-600">Record Owner:</label>
                                 <select id="recAgent" class="w-full px-3 py-2 bg-white border rounded-lg font-bold text-sm"></select>
                             </div>
-                            <select id="recAgent" class="hidden"></select>
                             <div id="recordEntriesContainer" class="space-y-4"></div>
                             <button type="button" onclick="addRecordEntry()" class="w-full py-2.5 border-2 border-dashed border-indigo-200 text-indigo-600 bg-indigo-50 hover:bg-indigo-100 font-bold rounded-xl text-sm transition flex items-center justify-center gap-2">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path></svg>

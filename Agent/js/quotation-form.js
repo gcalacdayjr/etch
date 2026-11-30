@@ -127,7 +127,7 @@ const QuotationFormManager = {
             <h3 class="edit-item-number-label font-bold text-gray-400 text-[10px] tracking-widest uppercase">Item No.${this.state.editLineItemCount}</h3>
             ${this.state.editLineItemCount > 1 ? '<button type="button" class="text-red-500 hover:text-red-700 bg-red-50 px-2 py-1 rounded text-xs font-bold" onclick="removeEditItem(this)">Remove</button>' : ''}
           </div>
-          <input type="text" name="editItemDescription" class="w-full px-3 py-2 mb-2 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="Description" value="${desc.replace(/"/g,'&quot;')}" required>
+          <input type="text" name="editItemDescription" class="w-full px-3 py-2 mb-2 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="Description" value="${escapeHtml(desc)}" required>
           <div class="flex flex-col sm:flex-row gap-2">
             <input type="number" name="editQuantity" class="w-full sm:w-1/3 px-3 py-2 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="Qty" value="${qty}" required>
             <input type="number" name="editUnitCost" class="w-full sm:w-2/3 px-3 py-2 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="Unit Price" step="0.01" value="${price}" required>

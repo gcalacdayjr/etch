@@ -275,10 +275,10 @@ function refreshLedgerCalculation() {
                 trStyleAttr = "cursor-pointer hover:bg-emerald-50 transition";
                 iconHtml = ` <svg class="w-4 h-4 inline text-emerald-500 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>`;
             }
-            const dt = new Date(t.created_at).toISOString().split('T')[0];
+            const dt = localDateStr(parseDbDate(t.created_at));
             rows += `<tr ${trClickAttr} class="${trStyleAttr} border-b border-gray-50">
                 <td class="px-2 py-2 whitespace-nowrap text-xs text-gray-500 align-top">${dt}</td>
-                <td class="px-2 py-2 text-gray-700 w-full whitespace-normal break-words leading-tight text-sm">${t.description}${iconHtml}</td>
+                <td class="px-2 py-2 text-gray-700 w-full whitespace-normal break-words leading-tight text-sm">${escapeHtml(t.description)}${iconHtml}</td>
                 <td class="px-2 py-2 text-right font-bold text-emerald-700 whitespace-nowrap align-top">${fmt(amt)}</td>
             </tr>`;
         });
@@ -300,10 +300,10 @@ function refreshLedgerCalculation() {
                 trStyleAttr = "cursor-pointer hover:bg-red-50 transition";
                 iconHtml = ` <svg class="w-4 h-4 inline text-red-500 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>`;
             }
-            const dt = new Date(t.created_at).toISOString().split('T')[0];
+            const dt = localDateStr(parseDbDate(t.created_at));
             rows += `<tr ${trClickAttr} class="${trStyleAttr} border-b border-gray-50">
                 <td class="px-2 py-2 whitespace-nowrap text-xs text-gray-500 align-top">${dt}</td>
-                <td class="px-2 py-2 text-gray-700 w-full whitespace-normal break-words leading-tight text-sm">${t.description}${iconHtml}</td>
+                <td class="px-2 py-2 text-gray-700 w-full whitespace-normal break-words leading-tight text-sm">${escapeHtml(t.description)}${iconHtml}</td>
                 <td class="px-2 py-2 text-right font-bold text-gray-800 whitespace-nowrap align-top">${fmt(amt)}</td>
             </tr>`;
         });
@@ -386,13 +386,13 @@ function refreshLedgerCalculation() {
                 trStyleAttr = `cursor-pointer hover:bg-${colorClass}-50 transition`;
                 iconHtml = ` <svg class="w-4 h-4 inline text-${colorClass}-500 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>`;
             }
-            const dt = new Date(t.created_at).toISOString().split('T')[0];
+            const dt = localDateStr(parseDbDate(t.created_at));
             const amtStr = fmt(Number(t.amount));
             const displayAmt = isPositive ? `<span class="text-emerald-700 font-black">${amtStr}</span>` : `<span class="text-red-500 font-bold">-${amtStr}</span>`;
 
             html += `<tr ${trClickAttr} class="${trStyleAttr} border-b border-gray-50">
                 <td class="px-2 py-2 whitespace-nowrap text-xs text-gray-500 align-top">${dt}</td>
-                <td class="px-2 py-2 text-gray-700 w-full whitespace-normal break-words leading-tight text-sm">${t.description}${iconHtml}</td>
+                <td class="px-2 py-2 text-gray-700 w-full whitespace-normal break-words leading-tight text-sm">${escapeHtml(t.description)}${iconHtml}</td>
                 <td class="px-2 py-2 text-right whitespace-nowrap align-top">${displayAmt}</td>
             </tr>`;
         });
@@ -419,12 +419,12 @@ function _generatePayoutHTML(p, targetAgentId, targetAgentName, grossShare) {
     const finalPayout = grossShare - myDeductions + myAbonos;
     
     return `<div class="bg-indigo-50 border border-indigo-100 p-4 rounded-xl mt-3 shadow-sm">
-        <div class="flex justify-between items-center text-indigo-900 mb-1.5"><b>${targetAgentName} Share:</b><b class="text-base">${fmt(grossShare)}</b></div>
-        <div class="flex justify-between items-center text-xs cursor-pointer hover:bg-indigo-100/50 p-1.5 rounded transition border border-transparent hover:border-indigo-200" onclick="openSubLedger('Deduction', '${targetAgentId}', '${targetAgentName}')">
+        <div class="flex justify-between items-center text-indigo-900 mb-1.5"><b>${escapeHtml(targetAgentName)} Share:</b><b class="text-base">${fmt(grossShare)}</b></div>
+        <div class="flex justify-between items-center text-xs cursor-pointer hover:bg-indigo-100/50 p-1.5 rounded transition border border-transparent hover:border-indigo-200" onclick="openSubLedger('Deduction', ${jsAttr(targetAgentId)}, ${jsAttr(targetAgentName)})">
             <span class="text-red-500 font-semibold">Less Deductions:</span>
             <span class="text-red-500 font-bold">${amountsHidden ? '***' : '- ₱' + myDeductions.toLocaleString(undefined,{minimumFractionDigits:2})}</span>
         </div>
-        <div class="flex justify-between items-center text-xs cursor-pointer hover:bg-indigo-100/50 p-1.5 rounded transition border border-transparent hover:border-indigo-200 mt-1" onclick="openSubLedger('Abono', '${targetAgentId}', '${targetAgentName}')">
+        <div class="flex justify-between items-center text-xs cursor-pointer hover:bg-indigo-100/50 p-1.5 rounded transition border border-transparent hover:border-indigo-200 mt-1" onclick="openSubLedger('Abono', ${jsAttr(targetAgentId)}, ${jsAttr(targetAgentName)})">
             <span class="text-emerald-600 font-semibold">Add Abono:</span>
             <span class="text-emerald-600 font-bold">${amountsHidden ? '***' : '+ ₱' + myAbonos.toLocaleString(undefined,{minimumFractionDigits:2})}</span>
         </div>
@@ -444,25 +444,26 @@ async function loadSOA() {
     if (res.success) {
         const tbody = document.getElementById('soaTableBody');
         if (res.data.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="5" class="py-10 text-center text-gray-500 font-bold">No unpaid delivered projects found.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-gray-500 font-bold">No unpaid delivered projects found.</td></tr>`;
         } else {
             tbody.innerHTML = res.data.map(soa => {
                 const overdueBadge = soa.isOverdue ? `<span class="bg-red-100 text-red-600 text-[10px] font-bold px-2 py-0.5 rounded-full ml-2 uppercase tracking-wide">Overdue</span>` : '';
                 return `
                 <tr class="hover:bg-gray-50 transition border-b border-gray-100">
                     <td class="px-3 py-3">
-                        <div class="font-bold text-gray-900">${soa.customer_name || 'Unlinked Customer'}</div>
-                        <div class="text-xs text-gray-500">Proj: ${soa.project_name}</div>
-                        ${soa.quotation_number ? `<div class="text-[10px] text-indigo-400 font-bold">Quote: ${soa.quotation_number}</div>` : ''}
+                        <div class="font-bold text-gray-900">${escapeHtml(soa.customer_name || 'Unlinked Customer')}</div>
+                        <div class="text-xs text-gray-500">Proj: ${escapeHtml(soa.project_name)}</div>
+                        ${soa.quotation_number ? `<div class="text-[10px] text-indigo-400 font-bold">Quote: ${escapeHtml(soa.quotation_number)}</div>` : ''}
                     </td>
                     <td class="px-3 py-3">
-                        <div class="font-bold text-gray-800">INV: ${soa.invoice_number || 'N/A'}</div>
+                        <div class="font-bold text-gray-800">INV: ${escapeHtml(soa.invoice_number || 'N/A')}</div>
                         <div class="text-xs text-gray-500">Date: ${soa.invoice_date || '-'}</div>
                         <div class="text-xs ${soa.isOverdue ? 'text-red-500 font-bold' : 'text-gray-500'}">Due: ${soa.due_date || '-'}${overdueBadge}</div>
                     </td>
                     <td class="px-3 py-3 text-right font-semibold text-gray-700">${fmt(soa.totalSales)}</td>
                     <td class="px-3 py-3 text-right font-semibold text-emerald-600">${fmt(soa.totalPaid)}</td>
                     <td class="px-3 py-3 text-right font-black text-red-500">${fmt(soa.balance)}</td>
+                    <td class="px-3 py-3 text-center"><button onclick="generateSOAForProject(${jsAttr(soa.project_id)}, event)" class="px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold rounded text-xs border border-indigo-200 transition">Preview</button></td>
                 </tr>`;
             }).join('');
         }
@@ -484,8 +485,8 @@ function _openRecordForm(p) {
     const hasCoAgent = p.coAgent && p.coAgent.trim() !== "";
     document.getElementById('recProjName').innerText = p.name;
 
-    let agentOpts = `<option value="${p.mainAgentId}" data-name="${p.mainAgent}">${p.mainAgent}</option>`;
-    if (hasCoAgent) agentOpts += `<option value="${p.coAgentId}" data-name="${p.coAgent}">${p.coAgent}</option>`;
+    let agentOpts = `<option value="${escapeHtml(p.mainAgentId)}" data-name="${escapeHtml(p.mainAgent)}">${escapeHtml(p.mainAgent)}</option>`;
+    if (hasCoAgent) agentOpts += `<option value="${escapeHtml(p.coAgentId)}" data-name="${escapeHtml(p.coAgent)}">${escapeHtml(p.coAgent)}</option>`;
 
     if (sessionRole === 'Superuser') {
         document.getElementById('recAgentContainer').classList.remove('hidden');
@@ -629,10 +630,10 @@ function openSubLedger(type, targetAgentId, targetAgentName) {
                 trStyleAttr = "cursor-pointer hover:bg-gray-100 transition";
                 iconHtml = ` <svg class="w-4 h-4 inline text-indigo-500 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>`;
             }
-            const dt = new Date(i.created_at).toISOString().split('T')[0];
+            const dt = localDateStr(parseDbDate(i.created_at));
             rows += `<tr ${trClickAttr} class="${trStyleAttr} border-b border-gray-100">
                 <td class="px-2 py-2 whitespace-nowrap text-xs align-top">${dt}</td>
-                <td class="px-2 py-2 w-full whitespace-normal break-words leading-tight text-sm">${i.description}${iconHtml}</td>
+                <td class="px-2 py-2 w-full whitespace-normal break-words leading-tight text-sm">${escapeHtml(i.description)}${iconHtml}</td>
                 <td class="px-2 py-2 text-right font-bold text-gray-700 whitespace-nowrap align-top">${fmt(Number(i.amount))}</td>
             </tr>`;
         });
