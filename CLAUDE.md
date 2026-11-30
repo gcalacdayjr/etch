@@ -1,34 +1,131 @@
-# CLAUDE.md — Repo Map
+# CLAUDE.md - Etch repo: working method + standards
 
-Read this first, then the "Working Agreement" at the top of `README.md`. Read other README sections only when needed.
+Always read sections 1, 2, 2a, 2b, 3, 6. Standards (UI/UX, install, layout, data safety, security, testing) live in `docs/STANDARDS.md`: run `grep -n "^## " docs/STANDARDS.md` and read only the section the task touches.
+| Task touches | Read |
+|---|---|
+| Look, spacing, accessibility | STANDARDS: 4 UI/UX |
+| Install, routing, caching, offline | STANDARDS: 4b |
+| Windows, margins, mobile-app feel | STANDARDS: 4c |
+| Saving, double taps, offline writes, concurrency | STANDARDS: 4d |
+| Login, routes, files, privacy, secrets | STANDARDS: 4e |
+| Writing or fixing tests | STANDARDS: 5 |
+| Who can see or do what | section 7d below |
+| Before every push | section 6 below |
+| What a feature does / its rules | `docs/FEATURES.md` (by heading) |
 
-## Core idea
-Monorepo of **independent projects**. Each top-level folder is deployed on **its own subdomain** with its own entry point. They share no index, no build and no runtime code. Never import across folders.
+## 1. What this project is
+Monorepo of two independent projects, each on its own subdomain with its own entry point (no shared index, no cross-folder imports). `Agent/` is the Etch Portal: vanilla JS front end (classic `<script>` tags sharing globals, Tailwind CDN, no bundler) on Cloudflare Pages (drag-and-drop upload, `.html/.css/.js` only), one Cloudflare Worker (`Agent/worker/URL_API.js`) with D1, and a Google Apps Script (`Agent/GAS/code.gs`) for Drive uploads. `ai-messenger-bot/` is a Cloudflare Worker (KV `BOT_STATE`) answering Facebook Messenger with Gemini; deployed with `wrangler deploy`.
 
-| Folder | What it is | Deploys to | Entry point |
-|---|---|---|---|
-| `Agent/` | Etch Portal: internal web app (dashboard, projects, ledgers, quotations, SOA, customers) | Cloudflare Pages (static, drag-and-drop: `.html`/`.css`/`.js` only) + Worker + D1 | `Agent/index.html` |
-| `ai-messenger-bot/` | Facebook Messenger AI assistant | Cloudflare Worker (`wrangler deploy`) | `ai-messenger-bot/src/index.js` |
+## 2. Rules for every task
+- Read this file first, then only the files the task needs. Never read big docs whole: grep headings, read the section.
+- Reply format: what changed, what was tested, what to deploy (in order), one next step. Keep explanations brief.
+- Give full replacement files when asked to hand over code.
+- Plan briefly, work in small batches, one feature per commit.
+- Test first. One command runs everything: `bash tools/tests/run-tests.sh` (syntax, file references, unit + mocked-Worker tests). There is no browser/phone-width check yet: for any UI change, say so and ask for one manual check on a real phone.
+- Commit and push to `main` only after tests pass: `git pull --rebase origin main`, then push. Use `git add -A` (or name new files) so new files are not left out of the commit.
+- Same commit as the code: add a section at the END of `docs/FEATURES.md` (what, rules, tests, deploy steps). Update the map in section 7 when a file is added or changes job.
+- Bump `CACHE_NAME` (`etch-system-vN`) in `Agent/sw.js` on every front-end change, and keep its asset list in step with `index.html`.
+- A new standing rule agreed in chat goes into the README "Working Agreement".
+- Editing files: keep each file's existing line endings (several `Agent/js` files use CRLF). Check `git diff --stat` looks proportionate before committing.
 
-Stack: vanilla JS, Cloudflare Worker + D1 (Agent) / KV (bot). No frameworks, no build step in `Agent/`.
+## 2a. When to ask and when to act
+- Clear request, or cheap to redo: act now. Say in one line what you are doing, then do it.
+- Expensive or hard to undo and the request is ambiguous (large batch, many files, data changes, deletes, a deploy that cannot be rolled back): ask one short question first, with 2-4 concrete options and a recommended one.
+- An unclear word ("continue", "that one", "fix it"): restate what you think it means in one line before building. If the last message is the only clue, do what that message asked, not an earlier topic.
+- If the person disagrees with what you built, offer to revert it; do not defend it.
+- Choices with a conventional default (names, spacing, labels): pick the default from this file and mention it, do not ask.
+- Unattended or no answer: take the most reasonable reading, say which one at the top of the reply, and carry on. Stop only for irreversible decisions.
 
-## Agent/
-- `index.html`, `styles.css`, `sw.js` — shell, styles, core service worker
-- `js/` — `globals.js` (config, session state, `apiCall`), `components.js` (modal injection), `router.js` (hash router), `ui.js` (auth, drawers, modals), `privacy.js` (`fmt`, amount hiding), `dashboard.js`, `project.js`, `ledger.js`, `customer.js`, `quotation-form.js`, `quotation-history.js`, `quotation_pdf.js`, `soa_pdf.js`, `pwa.js`
-- `worker/URL_API.js` — single Worker; actions routed by one `switch`; D1 binding `DB`
-- `GAS/code.gs` — Google Apps Script file-upload microservice (Drive)
-- `README.md` — Agent architecture and development directives
+## 2b. Save context (read only what the task needs)
+- Start of a task: read this file only. Then find the files with `grep -n` / a glob, and read just the lines needed (`offset`/`limit`). Do not open a whole big file to change ten lines.
+- Big docs (`README`, `docs/FEATURES.md`, `docs/FRONTEND.md`): keep the rules at the top of README (first ~35 lines). Everything else is looked up by heading: `grep -n "^## " docs/FEATURES.md`, then read that section only.
+- "Where to look" table in section 7: feature name -> files and doc section. Keep it current; it replaces searching.
+- Keep files small and single-purpose (aim under ~800 lines; split a file that keeps growing). Small files mean small reads.
+- Search before reading: grep for the function, id or class, check the callers, then read only those lines. Quote exact lines when editing so no re-read is needed.
+- Do not re-read a file just edited, and do not print large outputs: pipe test output through `tail`/`grep` (for example only FAIL lines and the final summary).
+- Generated or built files (compiled CSS, minified prompts) are never read; regenerate them with the script.
+- Long searches across many files go to a helper agent that returns only the conclusion. Small lookups are done directly.
+- Work in batches of one feature, commit, then move on. After a long session, the summary should hold: standing rules, files touched, open deploy steps, pending ideas.
+- Keep a "Recent changes" line per feature here so a new session knows the state without reading history.
+- Never paste a whole file into the chat to explain it; name the file and function.
 
-## ai-messenger-bot/
-- `src/index.js` — Worker entry (GET verify, POST events)
-- `src/modules/webhook/handler.js` — webhook verification and event handling
-- `src/modules/ai/` — `gemini.js` (model call), `instructions.js` (system prompt, pricing)
-- `src/modules/messenger/client.js` — Meta Send API
-- `src/modules/state/kvStore.js` — KV (`BOT_STATE`): pause flags and chat history
-- `wrangler.toml`, `package.json`
+## 3. Code rules
+- Keep existing element IDs and public function names. Add, do not rename.
+- Escape all user text before putting it in HTML. No native alert/confirm: use the app's toast/confirm helpers.
+- All API calls go through one helper that throws the server message. Session state in one place.
+- Backend: every route needs an access rule. A route with no rule is owner-only, and every id in the request must belong to the signed-in user.
+- Tables and columns are created lazily in code, never as a manual database step. Never bind `undefined` (use null).
+- Privacy rules live in the README and must keep holding. A student sees only their own data; share the minimum (for example the first line of a plan topic, not the whole plan).
+- Phone first: tap targets at least 44px, no sideways scroll, full-screen windows on phones, dark mode works.
 
-## Rules of thumb
-- Change only the folder the task concerns; keep the other untouched.
-- Group logic by domain file; output complete files, never truncated.
-- New DB rows use `crypto.randomUUID()`.
-- Update `README.md` (and the folder README if architecture changes) in the same commit.
+Performance and cost (free-tier limits are real)
+- Load heavy libraries only when the feature is used (dynamic import), pinned version. Compress photos before upload and cap their size. Lazy-load long lists in pages (Load more).
+- No database query per row inside a loop: use one query with a join or `IN (...)`, or a batch. Count queries per request; keep it small. Add an index for every column used to look up or sort a large table.
+- Cap list sizes, upload sizes and request counts in the backend as well as the UI. Cache read-mostly data (settings, lookups) for a short time.
+- A feature that adds a request to every screen load needs a reason in its feature note.
+
+Etch specifics and exceptions
+- Schema changes are numbered SQL files in `Agent/worker/migrations/` run manually in D1 (not lazy creation). Every migration must be safe to re-run (`IF NOT EXISTS`) and say what to check first.
+- Use `escapeHtml()` for text in `innerHTML` and `jsAttr()` for values inside inline `onclick` attributes (both in `Agent/js/globals.js`). Parse DB timestamps with `parseDbDate()`: D1 stores UTC.
+- Multi-row writes use `db.batch()`. IDs come from `crypto.randomUUID()`.
+- Known gaps against these rules (inline handlers, `alert()`, client-trusted role, plaintext passwords) are tracked in `docs/STANDARDS.md` "Etch status"; do not add new ones, and close them when touching the code.
+
+## 6. Definition of done (check before every push)
+- [ ] Tests pass (`<run-tests>`); UI change also passes the phone-width check; accessibility scan clean.
+- [ ] The denied case is tested (another user, another role, bad input), not only the allowed one.
+- [ ] Docs section appended to `docs/FEATURES.md` (what, rules, tests, deploy); repo map updated if a file was added or changed job.
+- [ ] Cache/version name bumped; built files regenerated and not empty.
+- [ ] Existing element IDs and function names kept; user text escaped; no native alert/confirm.
+- [ ] No new per-row queries; sizes and limits capped.
+- [ ] Reply lists what changed, what was tested, what to deploy (in order), one next step.
+
+## 6b. Deploy checklist (list in every reply)
+1. Worker deploy needed (`Agent/worker/URL_API.js`, or `ai-messenger-bot`)? 2. D1 migration to run? 3. Site files uploaded to Pages (cache name bumped)? 4. Apps Script (`code.gs`) redeploy? 5. Secrets / env vars (`GAS_URL`; bot: `GEMINI_API_KEY`, `PAGE_ACCESS_TOKEN`, `VERIFY_TOKEN`, `OWNER_PSID`, optional `PRICING_*`, `model`)? 6. One manual check on a real phone.
+Deploy order: D1 migration, then Worker, then site files, so a new page never calls an API that is not live.
+
+## 7. Project map
+| Area | Files | Owns |
+|---|---|---|
+| Agent API | `Agent/worker/URL_API.js`, `worker/migrations/` | all actions (switch), D1 tables accounts, app_config, customers, projects, project_ledger, quotations, quotation_items |
+| Agent files | `Agent/GAS/code.gs` | Drive uploads (signatures, logos, thumbnails, receipts) |
+| Agent shell | `Agent/index.html`, `styles.css`, `sw.js`, `js/globals.js`, `components.js`, `router.js`, `ui.js`, `privacy.js` | layout, config/session state + helpers, modal markup, hash router, auth/drawers, amount hiding |
+| Agent screens | `js/dashboard.js`, `project.js`, `ledger.js`, `customer.js`, `quotation-form.js`, `quotation-history.js`, `quotation_pdf.js`, `soa_pdf.js` | dashboard, projects, ledger/SOA list, customers, quotations, PDFs |
+| Agent unused | `js/pwa.js` | legacy blob manifest/SW generator, not loaded |
+| Messenger bot | `ai-messenger-bot/src/index.js`, `modules/webhook`, `ai`, `messenger`, `state`, `wrangler.toml` | webhook, Gemini reply + pricing prompt, Send API, KV pause/history |
+| Tests | `tools/tests/run-tests.sh`, `unit.test.mjs` | syntax, file references, helpers, mocked-Worker handlers |
+| Docs | `README.md`, `CLAUDE.md`, `docs/FEATURES.md`, `docs/STANDARDS.md`, `Agent/README.md` | working agreement, method, features, standards, Agent architecture |
+
+## 7b. Where to look for a feature
+| Feature | Files | Read in docs/FEATURES.md |
+|---|---|---|
+| Dashboard, tabs, metrics | `js/dashboard.js` | Dashboard and project cards |
+| Project create, ledger, records | `js/project.js`, `js/ledger.js` | Projects and ledger |
+| Quotations and PDFs | `quotation-*.js`, `quotation_pdf.js` | Quotations |
+| Customers | `js/customer.js` | Customers |
+| Statement of account | `ledger.js` (`loadSOA`), `soa_pdf.js` | Statement of Account (SOA) |
+| Login, session | `ui.js`, Worker `login` | Login and session (known gaps) |
+| Messenger bot | `ai-messenger-bot/src` | (not yet documented; see `ai-messenger-bot/wrangler.toml`) |
+
+## 7d. Roles and permissions
+Roles in the code: `Superuser`, `Agent`. "Enforced server-side" is NOT true yet for most rows: the Worker trusts the role sent by the client (see STANDARDS "Etch status"). The UI hides these today; write the 403 tests when sessions exist.
+| Data / action | Agent | Superuser |
+|---|---|---|
+| Own projects and share | read/write | read/write |
+| Other agents' projects | none | all |
+| Global fixed costs | none (Worker withholds them) | read/write |
+| Group B tab | none | yes |
+| Quotations | own only; cannot edit Approved | all; can edit Approved; sees deleted, restores |
+| Customers | read, save | read, save, delete (password) |
+| Logos, assign customer to project | none | yes |
+Rule: the UI hides what a role cannot do, the backend refuses it. Every row here gets a test that expects a refusal once sessions exist.
+
+## 7e. Lessons learned (what happened -> the rule)
+- A script rewrote files with LF and turned a 140-line change into a 4,800-line diff -> keep existing line endings and check `git diff --stat` before committing.
+- `git commit -am` skipped a new file and it was not pushed -> use `git add -A` and check `git status` after committing.
+- An unclear "continue" can be read as a new feature -> restate unclear words first (section 2a).
+- A name with an apostrophe broke an inline button -> escape with `escapeHtml`/`jsAttr`.
+<add a line here whenever something goes wrong>
+
+## 8. Recent changes (newest last; details in docs/FEATURES.md)
+- 2026-11: hardening pass (escaping, UTC dates, network-first SW, SOA wiring, atomic batches, fixed costs superuser-only, D1 migration 001).
+- 2026-11: working method adopted (`CLAUDE.md`, `docs/STANDARDS.md`, `docs/FEATURES.md`, `tools/tests/run-tests.sh`).

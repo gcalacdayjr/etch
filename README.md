@@ -1,12 +1,16 @@
 # ETCH Signage Trading — Monorepo
 
 ## Working Agreement
-1. Before every task, read `CLAUDE.md` (the repo map), then this section. Read other README sections only when needed.
+1. Before every task, read `CLAUDE.md` (method, rules, repo map), then this section. Read `docs/STANDARDS.md` and `docs/FEATURES.md` only by heading, for the part the task touches.
 2. Work only inside the folder the task concerns. Folders are independent projects, each deployed on its own subdomain.
-3. Commit and push finished work straight to `main` after the tests pass. No zip deliveries.
-4. Update `README.md` in the same commit as the change.
-5. When a new standing rule is agreed, add it to this Working Agreement.
-6. Folder-specific directives live in that folder's README (see `Agent/README.md`).
+3. Test first: `bash tools/tests/run-tests.sh` must pass before any push. UI changes also get one manual phone check until a browser test exists.
+4. Commit and push straight to `main` after the tests pass (`git pull --rebase origin main` first). No zip deliveries. Use `git add -A` so new files are included.
+5. Same commit as the code: update `README.md` if rules or structure changed, append a section to `docs/FEATURES.md`, and update the map in `CLAUDE.md` when a file is added or changes job.
+6. Bump `CACHE_NAME` in `Agent/sw.js` on every front-end change.
+7. Every reply lists: what changed, what was tested, what to deploy (in order: D1 migration, Worker, site files), one next step.
+8. Never rename existing element IDs or public function names. Escape all user text. New code uses `db.batch()` for multi-row writes.
+9. When a new standing rule is agreed, add it to this Working Agreement.
+10. Folder-specific directives live in that folder's README (see `Agent/README.md`).
 
 ## Repository Structure
 
@@ -18,8 +22,10 @@ etch/
 │                           #   own subdomain, entry: Agent/index.html
 ├── ai-messenger-bot/       # Facebook Messenger AI assistant (Cloudflare Worker)
 │                           #   own subdomain, entry: src/index.js
-├── CLAUDE.md               # Repo map for Claude
-└── README.md               # Root repository guide
+├── CLAUDE.md               # Working method, rules, repo map
+├── README.md               # Root guide + Working Agreement
+├── docs/                   # FEATURES.md (per feature), STANDARDS.md (UI, security, testing)
+└── tools/tests/            # run-tests.sh (one command runs everything)
 ```
 
 | Project | Deployment | Docs |
