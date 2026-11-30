@@ -1,9 +1,12 @@
-name = "chat-api.etchsignage.com"
+name = "etch-auto-reply"
 main = "src/index.js"
 compatibility_date = "2026-01-01"
 keep_vars = true
 
+[[routes]]
+pattern = "chat-api.etchsignage.com"
+custom_domain = true
+
 [[kv_namespaces]]
 binding = "BOT_STATE"
 id = "e52467dfc6a7464f88383bfface889f3"
-
