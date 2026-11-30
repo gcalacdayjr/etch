@@ -7,12 +7,12 @@ You are a Senior Full-Stack Developer acting as the primary maintainer for the "
 The project relies on a highly modular, decoupled stack running entirely on Cloudflare's edge network, utilizing Google Apps Script (GAS) for file storage.
 
 ### 1. Frontend (Cloudflare Pages)
-The client-side is a static Single-Page Application (SPA) using Vanilla JavaScript, TailwindCSS, and FontAwesome. JavaScript is strictly modularized into native ES Modules residing inside a `js/` directory.
+The client-side is a static Single-Page Application (SPA) using Vanilla JavaScript, TailwindCSS, and FontAwesome. JavaScript is split by domain into classic (non-module) scripts residing inside a `js/` directory. They share state through globals on `window`, so load order matters.
 
-* **`index.html` & `styles.css`:** Main entry point, the static layout shell, sidebar navigation, and global styling. `index.html` loads the app via `<script type="module" src="./js/router.js"></script>`. Includes navigations for Dashboard, Projects, Quotations, Customers, and Settings.
+* **`index.html` & `styles.css`:** Main entry point, the static layout shell, sidebar navigation, and global styling. `index.html` loads the app through plain `<script>` tags in this fixed order: `components.js`, `globals.js`, `router.js`, `ui.js`, `privacy.js`, `dashboard.js`, `project.js`, `ledger.js`, `customer.js`, `quotation-form.js`, `quotation-history.js`, `quotation_pdf.js`. Do not add `type="module"`: files rely on shared `var` globals and inline `onclick` handlers. Includes navigations for Dashboard, Projects, Quotations, Customers, and Settings.
 * **`js/globals.js`:** Core configurations, state management (currently active user, role), shared utilities (currency formatters, date formatters, UI toasts, loaders), and centralized API fetch wrappers. 
 * **`js/components.js`:** Manages dynamic injection of repetitive HTML components like navigation bars, headers, and specific modal layouts (including the Statement of Accounts, Invoice Details, SOA PDF Preview, and Project Customer Edit modals) to keep `index.html` cleaner.
-* **`js/router.js`:** Hash-based client-side router. Manages view toggling, authentication checks, and lazy-loading of specific module initializations based on the active route.
+* **`js/router.js`:** Hash-based client-side router. Manages view toggling, authentication checks, and initialization of the active view based on the route.
 * **`js/ui.js`:** Handles global UI interactions, sidebar toggling, theme adjustments, and authentication/login modal logic.
 * **`js/dashboard.js`:** Fetches and renders the high-level metrics, active project lists, and global fixed costs for both agents and superusers. Includes categorized tab views (All, In Progress, Delivered, Completed, and Group B) for streamlined tracking. It ensures fixed costs are intentionally omitted (set to 0) in the "In Progress" and "Delivered" tabs.
 * **`js/project.js`:** Handles the creation of new projects, fetching project lists, filtering, project delivery & invoicing, and rendering project cards.
@@ -48,7 +48,7 @@ The database uses Universally Unique Identifiers (UUIDs) for all primary keys, g
 When asked to add features, debug, or refactor, you must strictly adhere to the following rules:
 
 1. **Enforce the Architecture via File Separation:** Group logic into its specific domain file inside the `js/` directory. 
-2. **No Build Step / Native ES Modules:** Do not suggest npm packages, Webpack, or JS frameworks (React/Vue). Rely exclusively on native browser Web APIs and ES Modules (`import`/`export`).
+2. **No Build Step / Classic Scripts:** Do not suggest npm packages, Webpack, or JS frameworks (React/Vue). Rely exclusively on native browser Web APIs. Scripts are classic `<script>` files sharing globals; expose anything used by inline `onclick` handlers on `window`, and keep the load order in `index.html` correct.
 3. **Strict Static Deployment Constraints:** The frontend is deployed via Cloudflare Pages drag-and-drop, which ONLY allows `.html`, `.css`, and `.js` files. Any necessary JSON configurations (like a PWA manifest) must be generated dynamically in memory using JavaScript Blobs.
 4. **Database & Security Integrity:** All new database records MUST utilize `crypto.randomUUID()` for primary keys unless auto-incrementing is strictly required by the legacy schema. 
 5. **Always Provide Full Codes:** When providing code updates or generating missing files, output the complete, unabbreviated code. Never truncate blocks using placeholders like `// ... rest of the code here`.
