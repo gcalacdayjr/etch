@@ -42,7 +42,7 @@ function mockDb({ failFirstBatch = false, tables = {} } = {}) {
   const stmt = (sql, args = []) => ({
     sql, args,
     bind: (...a) => stmt(sql, a),
-    first: async () => (sql.includes('COUNT') ? { cnt: 0 } : null),
+    first: async () => (sql.includes('COUNT') ? { cnt: 0 } : (sql.includes('FROM projects WHERE id') ? { id: 'p', main_agent_id: '1', co_agent_id: null } : null)),
     all: async () => ({ results: rowsFor(sql) }),
     run: async () => ({ meta: { changes: 1 } }),
   });
@@ -58,21 +58,22 @@ function mockDb({ failFirstBatch = false, tables = {} } = {}) {
 }
 
 // atomic ledger entries
+const auth = { uid: '1', role: 'Superuser', name: 'a' };
 let db = mockDb();
 let r = await handleAddLedgerEntries(db, {}, { projectId: 'p', projectName: 'n', agentName: 'a', agentId: '1',
   entries: [{ type: 'Expense', description: 'x', amount: '10', isAbono: true, abonoAmount: '5' },
-            { type: 'Sales', description: 'y', amount: '20' }] });
+            { type: 'Sales', description: 'y', amount: '20' }] }, auth);
 ok('ledger entries saved in ONE batch (expense+abono+sale = 3 rows)', r.success && db.log.batchCalls === 1 && db.log.batchSizes[0] === 3, JSON.stringify(r));
 
 db = mockDb();
-r = await handleAddLedgerEntries(db, {}, { entries: [{ type: 'Bogus', description: 'x', amount: '1' }] });
+r = await handleAddLedgerEntries(db, {}, { projectId: 'p', entries: [{ type: 'Bogus', description: 'x', amount: '1' }] }, auth);
 ok('ledger entries: invalid type rejected, nothing written', !r.success && db.log.batchCalls === 0);
-r = await handleAddLedgerEntries(db, {}, { entries: [{ type: 'Sales', description: 'x', amount: 'abc' }] });
+r = await handleAddLedgerEntries(db, {}, { projectId: 'p', entries: [{ type: 'Sales', description: 'x', amount: 'abc' }] }, auth);
 ok('ledger entries: invalid amount rejected', !r.success && db.log.batchCalls === 0);
-r = await handleAddLedgerEntries(db, {}, { entries: [] });
+r = await handleAddLedgerEntries(db, {}, { projectId: 'p', entries: [] }, auth);
 ok('ledger entries: empty list rejected', !r.success);
-r = await handleAddLedgerEntries(db, {}, { entries: [
-  { type: 'Sales', description: 'ok', amount: '5' }, { type: 'Sales', description: '', amount: '5' }] });
+r = await handleAddLedgerEntries(db, {}, { projectId: 'p', entries: [
+  { type: 'Sales', description: 'ok', amount: '5' }, { type: 'Sales', description: '', amount: '5' }] }, auth);
 ok('ledger entries: one bad row blocks the whole batch', !r.success && db.log.batchCalls === 0);
 
 // quotation number collision retry

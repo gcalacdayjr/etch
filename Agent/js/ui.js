@@ -118,14 +118,23 @@ const UIManager = {
     // ==========================================
     initAuth() {
         window.addEventListener('load', () => {
-            const savedU = localStorage.getItem('etch_u');
-            const savedP = localStorage.getItem('etch_p');
-            if (savedU && savedP) {
+            let token = null, savedU = null, savedP = null;
+            try {
+                token = localStorage.getItem('etch_t');
+                savedU = localStorage.getItem('etch_u');
+                savedP = localStorage.getItem('etch_p'); // legacy: only present on devices that logged in before sessions existed
+            } catch (e) {}
+
+            if (token) {
+                this.restoreSession(token);
+            } else if (savedU && savedP) {
+                // One-time upgrade for an old device: log in with the saved password, which swaps it for a token.
                 const uInput = document.getElementById('loginUser');
-                const pInput = document.getElementById('loginPass');
                 if (uInput) uInput.value = savedU;
-                if (pInput) pInput.value = savedP;
                 this.doLogin(savedU, savedP);
+            } else if (savedU) {
+                const uInput = document.getElementById('loginUser');
+                if (uInput) uInput.value = savedU;
             }
             
             const fcDate = document.getElementById('fcDate');
@@ -141,15 +150,26 @@ const UIManager = {
         });
     },
 
+    _clearSavedLogin() {
+        try {
+            localStorage.removeItem('etch_t');
+            localStorage.removeItem('etch_p');
+        } catch (e) {}
+    },
+
     logout() {
-        localStorage.removeItem('etch_u');
-        localStorage.removeItem('etch_p');
+        try {
+            localStorage.removeItem('etch_u');
+            localStorage.removeItem('etch_p');
+            localStorage.removeItem('etch_t');
+        } catch (e) {}
+        sessionToken = "";
         location.reload();
     },
 
     async doLogin(user, pass) {
         sessionUser = user;
-        sessionPass = pass;
+        sessionPass = pass; // memory only: used for the forced first-time password change
         const feedback = document.getElementById('loginFeedback');
         if (feedback) feedback.innerText = "";
         
@@ -158,9 +178,42 @@ const UIManager = {
         this.hideLoading();
 
         if (res.success) {
-            localStorage.setItem('etch_u', sessionUser);
-            localStorage.setItem('etch_p', sessionPass);
+            sessionToken = res.token || "";
+            try {
+                localStorage.setItem('etch_u', res.username || sessionUser);
+                localStorage.removeItem('etch_p'); // the password is never stored; only the signed token is
+                if (res.token) localStorage.setItem('etch_t', res.token);
+            } catch (e) {}
+            this._applySession(res);
+        } else {
+            if (feedback) feedback.innerText = res.message;
+            this._clearSavedLogin();
+        }
+    },
 
+    async restoreSession(token) {
+        sessionToken = token;
+        this.showLoading("Restoring session...");
+        const res = await apiCall("getSession", {});
+        this.hideLoading();
+
+        if (res.success) {
+            sessionToken = res.token || "";
+            try { if (res.token) localStorage.setItem('etch_t', res.token); } catch (e) {}
+            sessionUser = res.username;
+            this._applySession(res);
+        } else {
+            const feedback = document.getElementById('loginFeedback');
+            if (res.authError) {
+                this._clearSavedLogin();
+                sessionToken = "";
+            } else if (feedback) {
+                feedback.innerText = "Could not reach the server. Check your connection and reload.";
+            }
+        }
+    },
+
+    _applySession(res) {
             // Populate Globals
             sessionId = res.userId;
             sessionUser = res.username || sessionUser;
@@ -198,11 +251,6 @@ const UIManager = {
             } else {
                 this.loadMainApp();
             }
-        } else {
-            if (feedback) feedback.innerText = res.message;
-            localStorage.removeItem('etch_u');
-            localStorage.removeItem('etch_p');
-        }
     },
 
     loadMainApp() {
@@ -267,11 +315,10 @@ const UIManager = {
         document.getElementById('uploadSigForm')?.addEventListener('submit', async (e) => {
             e.preventDefault();
             const pass = document.getElementById('sigPass').value;
-            if (pass !== sessionPass) { alert("Incorrect password"); return; }
             const file = document.getElementById('sigFile').files[0];
             this.showLoading("Uploading...");
             const fileData = await compressImageToWebP(file);
-            const res = await apiCall("uploadSignature", { user: sessionUser, pass: sessionPass, image: fileData });
+            const res = await apiCall("uploadSignature", { pass, image: fileData });
             this.hideLoading();
             if (res.success) {
                 sessionHasSig = true;
@@ -296,12 +343,11 @@ const UIManager = {
         document.getElementById('uploadAvatarForm')?.addEventListener('submit', async (e) => {
             e.preventDefault();
             const pass = document.getElementById('avatarPass').value;
-            if (pass !== sessionPass) { alert("Incorrect password."); return; }
             const file = document.getElementById('avatarFile').files[0];
             if (!file) { alert("Please select an image."); return; }
             this.showLoading("Uploading avatar...");
             const fileData = await compressImageToWebP(file);
-            const res = await apiCall("uploadAvatar", { userId: sessionId, pass: sessionPass, image: fileData });
+            const res = await apiCall("uploadAvatar", { pass, image: fileData });
             this.hideLoading();
             if (res.success) {
                 sessionAvatarUrl = res.avatarUrl;
@@ -348,8 +394,7 @@ const UIManager = {
             });
             this.hideLoading();
             if (res.success) {
-                sessionPass = document.getElementById('updNewPass').value;
-                localStorage.setItem('etch_p', sessionPass);
+                sessionPass = document.getElementById('updNewPass').value; // memory only
                 alert("Changed!");
                 this.closeFSModal('updatePasswordModal');
             } else alert(res.message);
@@ -362,7 +407,7 @@ const UIManager = {
             if (!file) return;
             this.showLoading("Uploading Logo 1...");
             const fileData = await compressImageToWebP(file);
-            const res = await apiCall("uploadLogo", { key: 'logo1_url', image: fileData, user: sessionUser, pass: sessionPass });
+            const res = await apiCall("uploadLogo", { key: 'logo1_url', image: fileData });
             this.hideLoading();
             if (res.success) {
                 sessionLogo1 = res.fileUrl;
@@ -381,7 +426,7 @@ const UIManager = {
             if (!file) return;
             this.showLoading("Uploading Logo 2...");
             const fileData = await compressImageToWebP(file);
-            const res = await apiCall("uploadLogo", { key: 'logo2_url', image: fileData, user: sessionUser, pass: sessionPass });
+            const res = await apiCall("uploadLogo", { key: 'logo2_url', image: fileData });
             this.hideLoading();
             if (res.success) {
                 sessionLogo2 = res.fileUrl;

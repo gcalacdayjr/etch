@@ -68,7 +68,7 @@ Etch specifics and exceptions
 - Schema changes are numbered SQL files in `Agent/worker/migrations/` run manually in D1 (not lazy creation). Every migration must be safe to re-run (`IF NOT EXISTS`) and say what to check first.
 - Use `escapeHtml()` for text in `innerHTML` and `jsAttr()` for values inside inline `onclick` attributes (both in `Agent/js/globals.js`). Parse DB timestamps with `parseDbDate()`: D1 stores UTC.
 - Multi-row writes use `db.batch()`. IDs come from `crypto.randomUUID()`.
-- Known gaps against these rules (inline handlers, `alert()`, client-trusted role, plaintext passwords) are tracked in `docs/STANDARDS.md` "Etch status"; do not add new ones, and close them when touching the code.
+- Known gaps against these rules (inline handlers, `alert()`, no login lockout, CORS `*`) are tracked in `docs/STANDARDS.md` "Etch status"; do not add new ones, and close them when touching the code.
 
 ## 6. Definition of done (check before every push)
 - [ ] Tests pass (`<run-tests>`); UI change also passes the phone-width check; accessibility scan clean.
@@ -80,7 +80,7 @@ Etch specifics and exceptions
 - [ ] Reply lists what changed, what was tested, what to deploy (in order), one next step.
 
 ## 6b. Deploy checklist (list in every reply)
-1. Worker deploy needed (`Agent/worker/URL_API.js`, or `ai-messenger-bot`)? 2. D1 migration to run? 3. Site files uploaded to Pages (cache name bumped)? 4. Apps Script (`code.gs`) redeploy? 5. Secrets / env vars (`GAS_URL`; bot: `GEMINI_API_KEY`, `PAGE_ACCESS_TOKEN`, `VERIFY_TOKEN`, `OWNER_PSID`, optional `PRICING_*`, `model`)? 6. One manual check on a real phone.
+1. Worker deploy needed (`Agent/worker/URL_API.js`, or `ai-messenger-bot`)? 2. D1 migration to run? 3. Site files uploaded to Pages (cache name bumped)? 4. Apps Script (`code.gs`) redeploy? 5. Secrets / env vars (Agent Worker: `SESSION_SECRET`, `FINANCE_API_KEY`, `GAS_URL`; bot: `GEMINI_API_KEY`, `PAGE_ACCESS_TOKEN`, `VERIFY_TOKEN`, `OWNER_PSID`, optional `PRICING_*`, `model`)? 6. One manual check on a real phone.
 Deploy order: D1 migration, then Worker, then site files, so a new page never calls an API that is not live.
 
 ## 7. Project map
@@ -103,29 +103,31 @@ Deploy order: D1 migration, then Worker, then site files, so a new page never ca
 | Quotations and PDFs | `quotation-*.js`, `quotation_pdf.js` | Quotations |
 | Customers | `js/customer.js` | Customers |
 | Statement of account | `ledger.js` (`loadSOA`), `soa_pdf.js` | Statement of Account (SOA) |
-| Login, session | `ui.js`, Worker `login` | Login and session (known gaps) |
+| Login, session, access rules | `ui.js`, `globals.js` (`apiCall`), Worker `routeAction` | Login and session |
 | Messenger bot | `ai-messenger-bot/src` | (not yet documented; see `ai-messenger-bot/wrangler.toml`) |
 
 ## 7d. Roles and permissions
-Roles in the code: `Superuser`, `Agent`. "Enforced server-side" is NOT true yet for most rows: the Worker trusts the role sent by the client (see STANDARDS "Etch status"). The UI hides these today; write the 403 tests when sessions exist.
+Roles in the code: `Superuser`, `Agent`. Enforced in the Worker (`routeAction` + per-handler checks; the role comes from the signed token). Every row has a denied-case test in `tools/tests/auth.test.mjs`.
 | Data / action | Agent | Superuser |
 |---|---|---|
 | Own projects and share | read/write | read/write |
 | Other agents' projects | none | all |
-| Global fixed costs | none (Worker withholds them) | read/write |
+| Global fixed costs | none (refused / withheld) | read/write |
 | Group B tab | none | yes |
 | Quotations | own only; cannot edit Approved | all; can edit Approved; sees deleted, restores |
-| Customers | read, save | read, save, delete (password) |
+| Customers | read, save | read, save, delete (needs password) |
 | Logos, assign customer to project | none | yes |
-Rule: the UI hides what a role cannot do, the backend refuses it. Every row here gets a test that expects a refusal once sessions exist.
+Rule: the UI hides what a role cannot do, the backend refuses it. Every row here has a test that expects a refusal. Add a rule and its test together.
 
 ## 7e. Lessons learned (what happened -> the rule)
 - A script rewrote files with LF and turned a 140-line change into a 4,800-line diff -> keep existing line endings and check `git diff --stat` before committing.
 - `git commit -am` skipped a new file and it was not pushed -> use `git add -A` and check `git status` after committing.
 - An unclear "continue" can be read as a new feature -> restate unclear words first (section 2a).
 - A name with an apostrophe broke an inline button -> escape with `escapeHtml`/`jsAttr`.
+- The Worker used to trust `role`/`agentId` from the request body -> identity comes only from the verified token; a new action needs an access rule in `routeAction` and a denied-case test.
 <add a line here whenever something goes wrong>
 
 ## 8. Recent changes (newest last; details in docs/FEATURES.md)
 - 2026-11: hardening pass (escaping, UTC dates, network-first SW, SOA wiring, atomic batches, fixed costs superuser-only, D1 migration 001).
+- 2026-11: sessions + hashed passwords + default-deny access rules (needs `SESSION_SECRET` and `FINANCE_API_KEY` before deploy; cache `etch-system-v3`).
 - 2026-11: working method adopted (`CLAUDE.md`, `docs/STANDARDS.md`, `docs/FEATURES.md`, `tools/tests/run-tests.sh`).

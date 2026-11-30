@@ -27,7 +27,8 @@ The client-side is a static Single-Page Application (SPA) using Vanilla JavaScri
 
 ### 2. Backend API (Cloudflare Workers)
 * **`worker/URL_API.js`:** The centralized edge controller. It implements open CORS headers (`Access-Control-Allow-Origin: *`) for broad accessibility where needed. It parses JSON payloads and routes actions via a master `switch` statement.
-  * **Core Actions:** `login`, `updateProfileDetails`, `updateAccountPassword`, `uploadSignature`, `uploadLogo`, `uploadAvatar`.
+  * **Auth:** every request is `{ action, data, token }`. Only `login`, `getSession`, `updateCredentials` and `ProfessionalFinanceDashboard` work without a valid signed token; all other actions are default-deny and read the user's id and role from the token, never from `data`. Passwords are PBKDF2 hashes in `accounts.password` (old plaintext values upgrade at login). Worker secrets: `SESSION_SECRET` (required), `FINANCE_API_KEY` (external finance feed). See `docs/FEATURES.md` "Login and session".
+  * **Core Actions:** `login`, `getSession`, `updateProfileDetails`, `updateAccountPassword`, `uploadSignature`, `uploadLogo`, `uploadAvatar`.
   * **Dashboard/Projects:** `getDashboardData`, `addFixedCost`, `getProjectList`, `createProject`, `getProjectLedger`, `addExpense`, `addLedgerEntries` (saves several ledger entries atomically), `updateProjectStatus`, `updateProjectCustomer`, `toggleProjectTax`, `getStatementOfAccount`.
   * **Quotations/Customers:** `getUserQuotations`, `deleteQuotation`, `restoreQuotation`, `updateQuotationStatus`, `getQuotationDetail`, `processForm`, `editQuotation`, `getCustomers`, `saveCustomer`, `deleteDbCustomer`.
   * **External Feeds:** `ProfessionalFinanceDashboard` — A specialized endpoint that queries the database, calculates the net income for completed projects and global expenses, and returns a strictly formatted JSON Standard Data Contract designed to feed the master Financial Dashboard.

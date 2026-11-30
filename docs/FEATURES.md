@@ -26,11 +26,23 @@ Look up by heading: `grep -n "^## " docs/FEATURES.md`, then read only that secti
 - **What:** `loadSOA` in `ledger.js` (list), `soa_pdf.js` (preview/PDF), `generateSOAForProject` in `dashboard.js`, Worker `getStatementOfAccount`.
 - **Rules:** only Delivered projects with an outstanding balance appear. The Preview button is in the list and on Delivered project cards. Logos come from `sessionLogo1/2`; signature from `sessionSignatureUrl`.
 
-## Login and session (known gaps)
-- **What:** `ui.js`, Worker `login`, `updateCredentials`, `updateAccountPassword`.
-- **State today:** passwords are compared in plaintext and kept in `localStorage`; the Worker takes `role`/`agentId` from the request body. See "Etch status" in `docs/STANDARDS.md`. The planned fix is a signed expiring session token plus hashed passwords upgraded at next login.
+## Login and session
+- **What:** `ui.js` (`doLogin`, `restoreSession`, `_applySession`), `globals.js` (`apiCall` sends `token`, `onAuthExpired`), Worker `login`, `getSession`, `updateCredentials`, `updateAccountPassword`.
+- **Passwords:** stored as `pbkdf2$100000$<salt>$<hash>` in the existing `accounts.password` column (no schema change). An old plaintext password is upgraded to a hash the first time its owner logs in. Minimum 6 characters. The browser never stores the password: only the signed token (`etch_t`) and the username (`etch_u`). A device that still has an old saved password logs in once, swaps it for a token, and the password is deleted.
+- **Session token:** HMAC-SHA256 signed `{uid, role, name, exp}`, valid 7 days, refreshed on every app load by `getSession` (which also re-reads the role from the database, so a demotion takes effect). Stateless: it cannot be cancelled individually; rotating `SESSION_SECRET` signs everyone out. A user who must change their password first gets no token until they do.
+- **Access rules (Worker `routeAction`, default deny):** only `login`, `getSession`, `updateCredentials` and `ProfessionalFinanceDashboard` work without a token. Identity comes from the token, never from the request body.
+  - Superuser only: `addFixedCost`, `uploadLogo`, `updateProjectCustomer`, `restoreQuotation`, `deleteDbCustomer`; deleted quotations are listed only for a Superuser.
+  - Project actions (ledger read, add records, status, tax, thumbnail, SOA) need Superuser or being the project's main/co agent. Agents' records are always booked to themselves.
+  - Quotation actions (detail, edit, status, delete) need Superuser or being the preparer; an Agent cannot change an Approved quotation. Delete and restore re-ask for the password.
+  - `ProfessionalFinanceDashboard` needs a Superuser token or `data.apiKey` equal to the `FINANCE_API_KEY` secret. With no `FINANCE_API_KEY` configured, only a Superuser token works.
+- **Not done:** lockout after repeated failed logins (needs storage), CORS is still `*`.
+- **Tests:** `tools/tests/auth.test.mjs` (65 checks: hashing, tokens, no-token refusal, every denied case above, legacy upgrade, demotion).
+- **Deploy (in order):** 1) set Worker secret `SESSION_SECRET` (long random string) before deploying, otherwise login refuses; 2) set `FINANCE_API_KEY` and give the same value to the master finance dashboard as `apiKey` (or it will be refused); 3) deploy the Worker; 4) upload `Agent/` (cache `etch-system-v3`); 5) everyone signs in once more, old devices upgrade themselves.
 
 ## Hardening pass, November 2026
 - **What:** user text escaped in render paths (`escapeHtml`, `jsAttr`); UTC date parsing (`parseDbDate`, `localDateStr`); network-first service worker `etch-system-v2`; SOA script wired in; atomic multi-row writes; fixed costs sent to Superusers only; D1 migration `Agent/worker/migrations/001_indexes_and_constraints.sql`.
-- **Tests:** `bash tools/tests/run-tests.sh` (syntax, file references, 15 unit/mocked-Worker checks).
+- **Tests:** `bash tools/tests/run-tests.sh` (syntax, file references, unit and mocked-Worker checks).
 - **Deploy (in order):** 1) run migration 001 in D1 (check for duplicate quotation numbers first), 2) deploy the Worker, 3) upload `Agent/` to Pages, 4) hard-refresh twice.
+
+## Security: sessions, hashed passwords, access rules (November 2026)
+See "Login and session" above for the rules, tests and deploy steps. Summary: signed 7-day token, PBKDF2 hashes upgraded at login, default-deny router with per-action rules, Agents confined to their own projects and quotations, new secrets `SESSION_SECRET` and `FINANCE_API_KEY`.

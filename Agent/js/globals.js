@@ -4,6 +4,8 @@ var ITEMS_PER_PAGE = 10;
 var lineItemCount = 0;
 
 var sessionUser = "", sessionPass = "", sessionId = ""; // sessionId = UUID
+var sessionToken = "";  // signed session token from the server (stored in localStorage as etch_t)
+// sessionPass lives in memory only (needed once for the forced first-time password change); it is never saved.
 var sessionName = "", sessionDisplayName = "", sessionEmail = "", sessionContact = "", sessionRole = "";
 var sessionHasSig = false;
 var sessionAvatarUrl = null;
@@ -34,10 +36,23 @@ async function apiCall(action, payload) {
     const response = await fetch(API_URL, { 
         method: 'POST', 
         headers: { 'Content-Type': 'application/json' }, 
-        body: JSON.stringify({ action: action, data: payload }) 
+        body: JSON.stringify({ action: action, data: payload, token: sessionToken }) 
     });
-    return await response.json();
+    const result = await response.json();
+    // The server says the session is missing/expired: go back to the login screen.
+    if (result && result.authError && action !== 'login' && action !== 'getSession') onAuthExpired();
+    return result;
   } catch (error) { return { success: false, message: error.toString() }; }
+}
+
+var _authExpiredHandled = false;
+function onAuthExpired() {
+    if (_authExpiredHandled) return;
+    _authExpiredHandled = true;
+    try { localStorage.removeItem('etch_t'); localStorage.removeItem('etch_p'); } catch (e) {}
+    sessionToken = "";
+    alert("Your session has expired. Please sign in again.");
+    location.reload();
 }
 
 function formatImageUrl(url) { 

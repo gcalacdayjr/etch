@@ -9,13 +9,13 @@ Sections are the shared standard; the table below records where Etch does not me
 | Escape user text | Done in all render paths touched Nov 2026 (`escapeHtml`, `jsAttr` in `Agent/js/globals.js`) | Re-check new screens |
 | No native alert/confirm | `alert()`/`confirm()`/`prompt()` used widely | Add toast + confirm helpers, migrate |
 | No inline event handlers / strict CSP | Inline `onclick` everywhere; Tailwind Play CDN | Needs delegated handlers + built CSS before a strict CSP |
-| Backend access rules | Worker trusts `role`/`agentId` from the request; no sessions | Signed expiring session token, ownership check per route |
-| Passwords hashed | Plaintext compare in D1; password kept in `localStorage` | Hash (PBKDF2), session token only in browser |
+| Backend access rules | Done: signed token, default-deny router, ownership checks (`Agent/worker/URL_API.js` `routeAction`) | Lockout after repeated failures; CORS is still `*` |
+| Passwords hashed | Done: PBKDF2 in `accounts.password`, upgraded at login; browser keeps only the token | None |
 | PWA manifest + icons | No static manifest; `pwa.js` is unused | Add `manifest.webmanifest` + icons, wire `pwa.js` or remove it |
 | Service worker | `Agent/sw.js`, network-first, `etch-system-vN` | Standard asks cache-first shell + bump on every change; Etch chose network-first so users always get fresh files |
 | Atomic writes | `db.batch()` for ledger entries and quotations | Unique-key migration must be run in D1 |
 | Dark mode | None | Optional |
-| Tests | `tools/tests/run-tests.sh` (syntax, file refs, unit + mocked Worker) | No browser/phone-width test yet |
+| Tests | `tools/tests/run-tests.sh` (syntax, file refs, unit, auth + access rules with a mocked D1) | No browser/phone-width test yet |
 
 ## 4. UI/UX standard (reuse in every project where it applies)
 Look and feel

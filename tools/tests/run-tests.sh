@@ -23,6 +23,8 @@ grep -q "CACHE_NAME = 'etch-system-v[0-9]*'" Agent/sw.js || { echo "FAIL sw.js C
 
 echo "== unit =="
 node tools/tests/unit.test.mjs || fail=1
+echo "== auth + access rules =="
+node tools/tests/auth.test.mjs || fail=1
 
 if [ $fail -eq 0 ]; then echo "ALL PASSED"; else echo "SOME TESTS FAILED"; fi
 exit $fail

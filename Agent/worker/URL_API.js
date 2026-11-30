@@ -1,3 +1,110 @@
+// ==========================================
+// SECURITY: password hashing + signed session tokens (Web Crypto, no dependencies)
+// Secrets (Worker environment): SESSION_SECRET (required), FINANCE_API_KEY (for the external finance feed)
+// ==========================================
+const TOKEN_TTL_SECONDS = 7 * 24 * 60 * 60; // sliding: getSession issues a fresh token
+const PBKDF2_ITERATIONS = 100000;           // Cloudflare Workers' maximum
+const MIN_PASSWORD_LENGTH = 6;
+const PUBLIC_ACTIONS = new Set(['login', 'updateCredentials', 'getSession', 'ProfessionalFinanceDashboard']);
+const LEDGER_TYPES = ['Sales', 'Payment', 'Expense', 'Deduction', 'Abono'];
+const PROJECT_STATUSES = ['In Progress', 'Delivered', 'Completed'];
+const QUOTATION_STATUSES = ['Sent', 'Approved', 'Rejected'];
+const NOT_AUTHORIZED = { success: false, message: "Not authorized." };
+
+const textEncoder = new TextEncoder();
+
+function toB64(bytes) { let s = ''; for (const b of bytes) s += String.fromCharCode(b); return btoa(s); }
+function fromB64(str) { return Uint8Array.from(atob(str), c => c.charCodeAt(0)); }
+function toB64Url(bytes) { return toB64(bytes).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function fromB64Url(str) {
+  let s = str.replace(/-/g, '+').replace(/_/g, '/');
+  while (s.length % 4) s += '=';
+  return fromB64(s);
+}
+
+// Compares two strings without stopping at the first difference.
+function safeEqual(a, b) {
+  const x = textEncoder.encode(String(a)), y = textEncoder.encode(String(b));
+  let diff = x.length ^ y.length;
+  for (let i = 0; i < Math.max(x.length, y.length); i++) diff |= (x[i] || 0) ^ (y[i] || 0);
+  return diff === 0;
+}
+
+async function derivePbkdf2(password, salt, iterations) {
+  const key = await crypto.subtle.importKey('raw', textEncoder.encode(password), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations, hash: 'SHA-256' }, key, 256);
+  return new Uint8Array(bits);
+}
+
+// Stored format: pbkdf2$<iterations>$<salt b64>$<hash b64>
+async function hashPassword(password) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const hash = await derivePbkdf2(String(password), salt, PBKDF2_ITERATIONS);
+  return `pbkdf2$${PBKDF2_ITERATIONS}$${toB64(salt)}$${toB64(hash)}`;
+}
+
+// Returns { ok, legacy }. legacy=true means the stored value is an old plaintext password (upgrade it after login).
+async function verifyPassword(stored, input) {
+  const candidate = input == null ? '' : String(input);
+  if (typeof stored === 'string' && stored.startsWith('pbkdf2$')) {
+    const [, iterations, salt, hash] = stored.split('$');
+    try {
+      const derived = await derivePbkdf2(candidate, fromB64(salt), Number(iterations));
+      return { ok: safeEqual(toB64(derived), hash), legacy: false };
+    } catch (e) { return { ok: false, legacy: false }; }
+  }
+  return { ok: stored != null && stored !== '' && safeEqual(stored, candidate), legacy: true };
+}
+
+async function verifyAccountPassword(db, userId, pass) {
+  const user = await db.prepare("SELECT * FROM accounts WHERE id = ?").bind(userId).first();
+  if (!user) return null;
+  const v = await verifyPassword(user.password, pass);
+  return v.ok ? user : null;
+}
+
+async function hmacKey(secret) {
+  return crypto.subtle.importKey('raw', textEncoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+}
+
+async function signToken(env, claims) {
+  if (!env.SESSION_SECRET) throw new Error('SESSION_SECRET is not configured');
+  const payload = { ...claims, exp: Math.floor(Date.now() / 1000) + TOKEN_TTL_SECONDS };
+  const body = toB64Url(textEncoder.encode(JSON.stringify(payload)));
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', await hmacKey(env.SESSION_SECRET), textEncoder.encode(body)));
+  return body + '.' + toB64Url(sig);
+}
+
+// Returns the claims { uid, role, name, exp } or null. Never throws.
+async function verifyToken(env, token) {
+  try {
+    if (!env.SESSION_SECRET || typeof token !== 'string') return null;
+    const [body, sig] = token.split('.');
+    if (!body || !sig) return null;
+    const valid = await crypto.subtle.verify('HMAC', await hmacKey(env.SESSION_SECRET), fromB64Url(sig), textEncoder.encode(body));
+    if (!valid) return null;
+    const claims = JSON.parse(new TextDecoder().decode(fromB64Url(body)));
+    if (!claims.uid || !claims.exp || claims.exp < Math.floor(Date.now() / 1000)) return null;
+    return claims;
+  } catch (e) { return null; }
+}
+
+function jsonResponse(obj) {
+  return new Response(JSON.stringify(obj), { headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" } });
+}
+
+function canAccessProject(proj, auth) {
+  return auth.role === 'Superuser' || proj.main_agent_id === auth.uid || proj.co_agent_id === auth.uid;
+}
+
+// Who a ledger record is booked to: Agents always themselves; a Superuser may pick one of the project's agents.
+function resolveRecordOwner(proj, data, auth) {
+  if (auth.role === 'Superuser' && data.agentId && (data.agentId === proj.main_agent_id || data.agentId === proj.co_agent_id)) {
+    return { agentId: data.agentId, agentName: data.agentName || auth.name };
+  }
+  return { agentId: auth.uid, agentName: auth.name };
+}
+
 export default {
   async fetch(request, env, ctx) {
     if (request.method === "OPTIONS") {
@@ -7,78 +114,85 @@ export default {
 
     try {
       const payload = await request.json();
-      const { action, data } = payload;
-      let responsePayload = { success: false, message: "Unknown action" };
+      const action = payload.action;
+      const data = (payload.data && typeof payload.data === 'object') ? payload.data : {};
 
-      switch (action) {
-        // --- AUTH & ACCOUNT ---
-        case 'login': responsePayload = await handleLogin(env.DB, data); break;
-        case 'updateCredentials': responsePayload = await handleUpdateCredentials(env.DB, data); break;
-        case 'updateProfileDetails': responsePayload = await handleUpdateProfile(env.DB, env, data); break;
-        case 'updateAccountPassword': responsePayload = await handleUpdatePassword(env.DB, data); break;
-        case 'uploadSignature': responsePayload = await handleUploadSignature(env.DB, env, data); break;
-        case 'uploadLogo': responsePayload = await handleUploadLogo(env.DB, env, data); break;
-        case 'uploadAvatar': responsePayload = await handleUploadAvatar(env.DB, env, data); break;
-
-        // --- DASHBOARDS & FIXED COSTS ---
-        case 'getDashboardData': responsePayload = await handleGetDashboardData(env.DB, data); break;
-        case 'addFixedCost': responsePayload = await handleAddFixedCost(env.DB, data); break;
-        case 'ProfessionalFinanceDashboard': responsePayload = await handleProfessionalFinanceDashboard(env.DB, data); break;
-        case 'getStatementOfAccount': responsePayload = await handleGetSOA(env.DB, data); break;
-
-        // --- PROJECTS & LEDGER ---
-        case 'getProjectList': responsePayload = await handleGetProjects(env.DB, data); break;
-        case 'createProject': responsePayload = await handleCreateProject(env.DB, data); break;
-        case 'getProjectLedger': responsePayload = await handleGetProjectLedger(env.DB, data); break;
-        case 'addExpense': responsePayload = await handleAddExpense(env.DB, env, data); break;
-        case 'addLedgerEntries': responsePayload = await handleAddLedgerEntries(env.DB, env, data); break;
-        case 'updateProjectStatus': responsePayload = await handleUpdateProjectStatus(env.DB, data); break;
-        case 'updateProjectCustomer': responsePayload = await handleUpdateProjectCustomer(env.DB, data); break;
-        case 'toggleProjectTax': responsePayload = await handleToggleTax(env.DB, data); break;
-
-        // --- QUOTATIONS ---
-        case 'getUserQuotations': responsePayload = await handleGetUserQuotations(env.DB, data); break;
-        case 'deleteQuotation': responsePayload = await handleDeleteQuotation(env.DB, data); break;
-        case 'restoreQuotation': responsePayload = await handleRestoreQuotation(env.DB, data); break;
-        case 'updateQuotationStatus': responsePayload = await handleUpdateQuotationStatus(env.DB, data); break;
-        case 'getQuotationDetail': responsePayload = await handleGetQuotationDetail(env.DB, data); break;
-        case 'processForm': responsePayload = await handleProcessForm(env.DB, data); break;
-        case 'editQuotation': responsePayload = await handleEditQuotation(env.DB, data); break;
-
-        // --- CUSTOMERS ---
-        case 'getCustomers': responsePayload = await handleGetCustomers(env.DB, data); break;
-        case 'saveCustomer': responsePayload = await handleSaveCustomer(env.DB, data); break;
-        case 'deleteDbCustomer': responsePayload = await handleDeleteDbCustomer(env.DB, data); break;
-
-        case 'updateThumbnail':
-          if (env.GAS_URL) {
-            const proj = await env.DB.prepare(`SELECT main_agent_id, co_agent_id FROM projects WHERE name = ?`).bind(data.projectName).first();
-            if (!proj) { responsePayload = { success: false, message: "Project not found." }; break; }
-            const isOwner = (data.callerId === proj.main_agent_id || data.callerId === proj.co_agent_id);
-            if (!isOwner && data.callerRole !== 'Superuser') { responsePayload = { success: false, message: "Not authorized." }; break; }
-            const gasRes = await proxyToGAS(env.GAS_URL, { action: 'uploadFile', data: { base64: data.fileData, fileName: "Thumb_" + data.projectName, subFolder: "Project Thumbnails" } });
-            if (gasRes && gasRes.fileUrl) {
-              await env.DB.prepare(`UPDATE projects SET thumbnail_url = ? WHERE name = ?`).bind(gasRes.fileUrl, data.projectName).run();
-              responsePayload = { success: true, thumbnailUrl: gasRes.fileUrl };
-            } else { responsePayload = { success: false, message: "Thumbnail upload failed at GAS." }; }
-          }
-          break;
-
-        default: responsePayload = { success: false, message: "Invalid action." };
+      // Default deny: every action except the PUBLIC_ACTIONS needs a valid signed token.
+      // Identity (user id, role, name) comes from the token, never from the request body.
+      let auth = null;
+      if (!PUBLIC_ACTIONS.has(action)) {
+        auth = await verifyToken(env, payload.token);
+        if (!auth) return jsonResponse({ success: false, authError: true, message: "Session expired. Please sign in again." });
       }
-      return new Response(JSON.stringify(responsePayload), { headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" } });
+      return jsonResponse(await routeAction(action, data, payload, auth, env));
     } catch (e) {
-      return new Response(JSON.stringify({ success: false, message: e.toString() }), { headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" } });
+      console.error("Worker error:", e);
+      return jsonResponse({ success: false, message: "Server error. Please try again." });
     }
   }
 };
 
+async function routeAction(action, data, payload, auth, env) {
+  const db = env.DB;
+  const isSuper = !!auth && auth.role === 'Superuser';
+
+  switch (action) {
+    // --- PUBLIC ---
+    case 'login': return handleLogin(db, env, data);
+    case 'getSession': return handleGetSession(db, env, payload.token);
+    case 'updateCredentials': return handleUpdateCredentials(db, data);
+    case 'ProfessionalFinanceDashboard': {
+      // External feed: a Superuser token or the FINANCE_API_KEY secret.
+      let allowed = !!env.FINANCE_API_KEY && typeof data.apiKey === 'string' && safeEqual(data.apiKey, env.FINANCE_API_KEY);
+      if (!allowed) { const a = await verifyToken(env, payload.token); allowed = !!a && a.role === 'Superuser'; }
+      return allowed ? handleProfessionalFinanceDashboard(db, data) : NOT_AUTHORIZED;
+    }
+
+    // --- ACCOUNT (self only) ---
+    case 'updateProfileDetails': return handleUpdateProfile(db, env, { ...data, userId: auth.uid });
+    case 'updateAccountPassword': return handleUpdatePassword(db, { ...data, userId: auth.uid });
+    case 'uploadSignature': return handleUploadSignature(db, env, { ...data, userId: auth.uid });
+    case 'uploadAvatar': return handleUploadAvatar(db, env, { ...data, userId: auth.uid });
+    case 'uploadLogo': return isSuper ? handleUploadLogo(db, env, data) : NOT_AUTHORIZED;
+
+    // --- DASHBOARDS & FIXED COSTS ---
+    case 'getDashboardData': return handleGetDashboardData(db, { ...data, agentId: auth.uid, role: auth.role });
+    case 'addFixedCost': return isSuper ? handleAddFixedCost(db, { ...data, agentId: auth.uid, agentName: auth.name }) : NOT_AUTHORIZED;
+    case 'getStatementOfAccount': return handleGetSOA(db, data, auth);
+
+    // --- PROJECTS & LEDGER ---
+    case 'getProjectList': return handleGetProjects(db, { ...data, agentId: auth.uid, role: auth.role });
+    case 'createProject': return handleCreateProject(db, data, auth);
+    case 'getProjectLedger': return handleGetProjectLedger(db, data, auth);
+    case 'addExpense': return handleAddExpense(db, env, data, auth);
+    case 'addLedgerEntries': return handleAddLedgerEntries(db, env, data, auth);
+    case 'updateProjectStatus': return handleUpdateProjectStatus(db, data, auth);
+    case 'updateProjectCustomer': return isSuper ? handleUpdateProjectCustomer(db, data) : NOT_AUTHORIZED;
+    case 'toggleProjectTax': return handleToggleTax(db, data, auth);
+    case 'updateThumbnail': return handleUpdateThumbnail(db, env, data, auth);
+
+    // --- QUOTATIONS ---
+    case 'getUserQuotations': return handleGetUserQuotations(db, { ...data, agentId: auth.uid, role: auth.role, showDeleted: isSuper && !!data.showDeleted });
+    case 'deleteQuotation': return handleDeleteQuotation(db, data, auth);
+    case 'restoreQuotation': return isSuper ? handleRestoreQuotation(db, { ...data, userId: auth.uid }) : NOT_AUTHORIZED;
+    case 'updateQuotationStatus': return handleUpdateQuotationStatus(db, data, auth);
+    case 'getQuotationDetail': return handleGetQuotationDetail(db, data, auth);
+    case 'processForm': return handleProcessForm(db, { ...data, preparedBy: auth.name, preparedById: auth.uid });
+    case 'editQuotation': return handleEditQuotation(db, { ...data, userId: auth.uid });
+
+    // --- CUSTOMERS ---
+    case 'getCustomers': return handleGetCustomers(db, data);
+    case 'saveCustomer': return handleSaveCustomer(db, { ...data, userId: auth.uid });
+    case 'deleteDbCustomer': return isSuper ? handleDeleteDbCustomer(db, { ...data, userId: auth.uid }) : NOT_AUTHORIZED;
+
+    default: return { success: false, message: "Invalid action." };
+  }
+}
+
 // ==========================================
 // ACCOUNT & AUTH LOGIC
 // ==========================================
-async function handleLogin(db, data) {
-  const user = await db.prepare("SELECT * FROM accounts WHERE (username = ? OR email = ? OR contact = ?) AND password = ?").bind(data.username, data.username, data.username, data.password).first();
-  if (!user) return { success: false, message: "Invalid Credentials" };
+async function buildSessionResponse(db, user, token) {
   const allAgents = await db.prepare("SELECT id, username, name FROM accounts WHERE role = 'Agent'").all();
 
   const cfg = await db.prepare("SELECT key, value FROM app_config WHERE key IN ('logo1_url','logo2_url','fallback_thumb_url')").all();
@@ -87,6 +201,7 @@ async function handleLogin(db, data) {
 
   return {
     success: true,
+    token: token || null,
     status: (user.status === 'New' || user.status === 'FORCE_CHANGE') ? 'FORCE_CHANGE' : 'ACTIVE',
     userId: user.id,
     username: user.username,
@@ -98,25 +213,73 @@ async function handleLogin(db, data) {
     hasSignature: !!user.signature_url,
     signatureUrl: user.signature_url || null,
     avatarUrl: user.avatar_url || null,
-    agents: allAgents.results.map(a => ({ id: a.id, username: a.username, name: a.name || a.username })),
+    agents: (allAgents.results || []).map(a => ({ id: a.id, username: a.username, name: a.name || a.username })),
     logo1Url:         cfgMap['logo1_url']          || null,
     logo2Url:         cfgMap['logo2_url']          || null,
     fallbackThumbUrl: cfgMap['fallback_thumb_url'] || null
   };
 }
 
+async function handleLogin(db, env, data) {
+  const invalid = { success: false, message: "Invalid Credentials" };
+  const ident = String(data.username || '').trim();
+  const pass = data.password == null ? '' : String(data.password);
+  if (!ident || !pass) return invalid;
+  if (!env.SESSION_SECRET) return { success: false, message: "Server is not configured (SESSION_SECRET missing)." };
+
+  const { results } = await db.prepare("SELECT * FROM accounts WHERE username = ? OR email = ? OR contact = ?").bind(ident, ident, ident).all();
+  let user = null, legacy = false;
+  for (const u of (results || [])) {
+    const v = await verifyPassword(u.password, pass);
+    if (v.ok) { user = u; legacy = v.legacy; break; }
+  }
+  if (!user) return invalid; // same answer whether the account exists or not
+
+  // Upgrade an old plaintext password to a hash the first time its owner logs in.
+  if (legacy) {
+    await db.prepare("UPDATE accounts SET password = ? WHERE id = ?").bind(await hashPassword(pass), user.id).run();
+  }
+
+  // A user who must change their password first gets no session token until they do.
+  const mustChange = (user.status === 'New' || user.status === 'FORCE_CHANGE');
+  const token = mustChange ? null : await signToken(env, { uid: user.id, role: user.role, name: user.name || user.username });
+  return buildSessionResponse(db, user, token);
+}
+
+async function handleGetSession(db, env, token) {
+  const claims = await verifyToken(env, token);
+  const expired = { success: false, authError: true, message: "Session expired. Please sign in again." };
+  if (!claims) return expired;
+  const user = await db.prepare("SELECT * FROM accounts WHERE id = ?").bind(claims.uid).first();
+  if (!user || user.status === 'New' || user.status === 'FORCE_CHANGE') return expired;
+  // Re-read role and name from the database so changes take effect, and issue a fresh token.
+  const fresh = await signToken(env, { uid: user.id, role: user.role, name: user.name || user.username });
+  return buildSessionResponse(db, user, fresh);
+}
+
 async function handleUpdateCredentials(db, data) {
+  const newPass = data.newPass == null ? '' : String(data.newPass);
+  if (newPass.length < MIN_PASSWORD_LENGTH) return { success: false, message: `Password must be at least ${MIN_PASSWORD_LENGTH} characters.` };
+
+  const { results } = await db.prepare("SELECT * FROM accounts WHERE username = ?").bind(data.oldUser).all();
+  let user = null;
+  for (const u of (results || [])) {
+    const v = await verifyPassword(u.password, data.oldPass);
+    if (v.ok) { user = u; break; }
+  }
+  if (!user) return { success: false, message: "Credentials mismatch." };
+
   if (data.oldUser !== data.newUser) {
-    const existing = await db.prepare("SELECT id FROM accounts WHERE username = ?").bind(data.newUser).first();
+    const existing = await db.prepare("SELECT id FROM accounts WHERE username = ? AND id != ?").bind(data.newUser, user.id).first();
     if (existing) return { success: false, message: "Username taken." };
   }
-  const result = await db.prepare("UPDATE accounts SET username = ?, password = ?, email = ?, contact = ?, status = 'Active' WHERE username = ? AND password = ?").bind(data.newUser, data.newPass, data.newEmail, data.newContact, data.oldUser, data.oldPass).run();
-  if (result.meta.changes > 0) return { success: true, message: "Account setup complete! Please login." };
-  return { success: false, message: "Credentials mismatch." };
+  await db.prepare("UPDATE accounts SET username = ?, password = ?, email = ?, contact = ?, status = 'Active' WHERE id = ?")
+    .bind(data.newUser, await hashPassword(newPass), data.newEmail, data.newContact, user.id).run();
+  return { success: true, message: "Account setup complete! Please login." };
 }
 
 async function handleUpdateProfile(db, env, data) {
-  const user = await db.prepare("SELECT * FROM accounts WHERE id = ? AND password = ?").bind(data.userId, data.pass).first();
+  const user = await verifyAccountPassword(db, data.userId, data.pass);
   if (!user) return { success: false, message: "Incorrect password." };
 
   if (data.newUsername && data.newUsername !== user.username) {
@@ -144,18 +307,21 @@ async function handleUpdateProfile(db, env, data) {
 }
 
 async function handleUpdatePassword(db, data) {
-  const result = await db.prepare("UPDATE accounts SET password = ? WHERE username = ? AND password = ?").bind(data.newPass, data.user, data.oldPass).run();
-  if (result.meta.changes > 0) return { success: true };
-  return { success: false, message: "Incorrect current password." };
+  const newPass = data.newPass == null ? '' : String(data.newPass);
+  if (newPass.length < MIN_PASSWORD_LENGTH) return { success: false, message: `Password must be at least ${MIN_PASSWORD_LENGTH} characters.` };
+  const user = await verifyAccountPassword(db, data.userId, data.oldPass);
+  if (!user) return { success: false, message: "Incorrect current password." };
+  await db.prepare("UPDATE accounts SET password = ? WHERE id = ?").bind(await hashPassword(newPass), user.id).run();
+  return { success: true };
 }
 
 async function handleUploadSignature(db, env, data) {
-  const user = await db.prepare("SELECT * FROM accounts WHERE username = ? AND password = ?").bind(data.user, data.pass).first();
+  const user = await verifyAccountPassword(db, data.userId, data.pass);
   if (!user) return { success: false, message: "Authentication failed." };
   if (env.GAS_URL) {
-    const gasRes = await proxyToGAS(env.GAS_URL, { action: 'uploadFile', data: { base64: data.image, fileName: data.user + "_Signature", subFolder: "Signatures" } });
+    const gasRes = await proxyToGAS(env.GAS_URL, { action: 'uploadFile', data: { base64: data.image, fileName: user.username + "_Signature", subFolder: "Signatures" } });
     if (gasRes && gasRes.fileUrl) {
-      await db.prepare("UPDATE accounts SET signature_url = ? WHERE username = ?").bind(gasRes.fileUrl, data.user).run();
+      await db.prepare("UPDATE accounts SET signature_url = ? WHERE id = ?").bind(gasRes.fileUrl, user.id).run();
       return { success: true };
     }
   }
@@ -163,7 +329,7 @@ async function handleUploadSignature(db, env, data) {
 }
 
 async function handleUploadAvatar(db, env, data) {
-  const user = await db.prepare("SELECT * FROM accounts WHERE id = ? AND password = ?").bind(data.userId, data.pass).first();
+  const user = await verifyAccountPassword(db, data.userId, data.pass);
   if (!user) return { success: false, message: "Authentication failed." };
   if (!env.GAS_URL) return { success: false, message: "GAS_URL not configured." };
 
@@ -179,10 +345,8 @@ async function handleUploadAvatar(db, env, data) {
   return { success: false, message: "Upload failed at GAS." };
 }
 
+// Superuser only (checked in routeAction).
 async function handleUploadLogo(db, env, data) {
-  const user = await db.prepare("SELECT role FROM accounts WHERE username = ? AND password = ?").bind(data.user, data.pass).first();
-  if (!user || user.role !== 'Superuser') return { success: false, message: "Not authorized." };
-
   const allowedKeys = ['logo1_url', 'logo2_url'];
   if (!allowedKeys.includes(data.key)) return { success: false, message: "Invalid config key." };
   if (!env.GAS_URL) return { success: false, message: "GAS_URL not configured." };
@@ -255,10 +419,10 @@ async function handleAddFixedCost(db, data) {
   } catch (e) { return { success: false, message: e.toString() }; }
 }
 
-async function handleGetSOA(db, data) {
+async function handleGetSOA(db, data, auth) {
     try {
         const query = `
-            SELECT p.id as project_id, p.name as project_name, p.invoice_number, p.invoice_date, p.due_date, p.customer_id,
+            SELECT p.id as project_id, p.name as project_name, p.invoice_number, p.invoice_date, p.due_date, p.customer_id, p.main_agent_id, p.co_agent_id,
                    q.quotation_number, c.name as customer_name, c.tin as customer_tin, c.address as customer_address
             FROM projects p
             LEFT JOIN quotations q ON q.project_id = p.id
@@ -271,6 +435,7 @@ async function handleGetSOA(db, data) {
 
         const soaList = [];
         for (const dp of deliveredProjects) {
+            if (!canAccessProject(dp, auth)) continue; // Agents only see their own projects
             const projTxs = ledgers.filter(l => l.project_id === dp.project_id);
             let totalSales = 0;
             let totalPaid = 0;
@@ -312,24 +477,33 @@ async function handleGetProjects(db, data) {
   return { success: true, data: filtered };
 }
 
-async function handleCreateProject(db, data) {
-  const existing = await db.prepare("SELECT id FROM projects WHERE name = ?").bind(data.projectName).first();
+async function handleCreateProject(db, data, auth) {
+  const name = String(data.projectName || '').trim();
+  if (!name) return { success: false, message: "Project name is required." };
+  const existing = await db.prepare("SELECT id FROM projects WHERE name = ?").bind(name).first();
   if (existing) return { success: false, message: "Project name already exists." };
-  
+
+  // An Agent can only create projects as themselves; a Superuser may assign any main agent.
+  const mainAgentId = auth.role === 'Superuser' ? (data.mainAgentId || auth.uid) : auth.uid;
+  const mainAgent = auth.role === 'Superuser' ? (data.mainAgent || auth.name) : auth.name;
+
   const projectId = crypto.randomUUID();
   await db.prepare("INSERT INTO projects (id, name, main_agent, main_agent_id, co_agent, co_agent_id, status, is_taxable, customer_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, datetime('now'))")
-    .bind(projectId, data.projectName, data.mainAgent, data.mainAgentId, data.coAgent || null, data.coAgentId || null, 'In Progress', data.customerId || null).run();
+    .bind(projectId, name, mainAgent, mainAgentId, data.coAgent || null, data.coAgentId || null, 'In Progress', data.customerId || null).run();
 
   if (data.quotationNumber) {
-    await db.prepare("UPDATE quotations SET project_id = ? WHERE quotation_number = ?").bind(projectId, data.quotationNumber).run();
+    // Only link a quotation the caller is allowed to use.
+    await db.prepare("UPDATE quotations SET project_id = ? WHERE quotation_number = ? AND (prepared_by_id = ? OR ? = 'Superuser')")
+      .bind(projectId, data.quotationNumber, auth.uid, auth.role).run();
   }
   return { success: true };
 }
 
-async function handleGetProjectLedger(db, data) {
+async function handleGetProjectLedger(db, data, auth) {
   try {
     const proj = await db.prepare("SELECT * FROM projects WHERE name = ?").bind(data.projectName).first();
     if (!proj) return { success: false, message: "Project not found" };
+    if (!canAccessProject(proj, auth)) return NOT_AUTHORIZED;
     const { results } = await db.prepare("SELECT * FROM project_ledger WHERE project_id = ? ORDER BY created_at ASC").bind(proj.id).all();
     return {
       success: true,
@@ -349,8 +523,17 @@ async function handleGetProjectLedger(db, data) {
   } catch (e) { return { success: false, message: e.toString() }; }
 }
 
-async function handleAddExpense(db, env, data) {
+async function handleAddExpense(db, env, data, auth) {
   try {
+    const proj = await db.prepare("SELECT id, main_agent_id, co_agent_id FROM projects WHERE id = ?").bind(data.projectId).first();
+    if (!proj) return { success: false, message: "Project not found." };
+    if (!canAccessProject(proj, auth)) return NOT_AUTHORIZED;
+    const owner = resolveRecordOwner(proj, data, auth);
+
+    const amount = Number(data.amount);
+    if (!LEDGER_TYPES.includes(data.type)) return { success: false, message: "Invalid record type." };
+    if (!Number.isFinite(amount)) return { success: false, message: "Invalid amount." };
+
     let receiptUrl = null;
     if (data.image) {
       const gasRes = await proxyToGAS(env.GAS_URL, { action: 'uploadFile', data: { base64: data.image, fileName: `Receipt_${Date.now()}`, subFolder: data.projectName } });
@@ -358,10 +541,10 @@ async function handleAddExpense(db, env, data) {
     }
     const insertSql = `INSERT INTO project_ledger (id, project_id, type, description, amount, agent_name, agent_id, receipt_url, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`;
     const stmts = [
-      db.prepare(insertSql).bind(crypto.randomUUID(), data.projectId, data.type, data.description, Number(data.amount), data.agentName, data.agentId, receiptUrl)
+      db.prepare(insertSql).bind(crypto.randomUUID(), proj.id, data.type, data.description, amount, owner.agentName, owner.agentId, receiptUrl)
     ];
     if (data.type === 'Expense' && data.isAbono && data.abonoAmount) {
-      stmts.push(db.prepare(insertSql).bind(crypto.randomUUID(), data.projectId, 'Abono', data.description + " (Abono)", Number(data.abonoAmount), data.agentName, data.agentId, null));
+      stmts.push(db.prepare(insertSql).bind(crypto.randomUUID(), proj.id, 'Abono', data.description + " (Abono)", Number(data.abonoAmount), owner.agentName, owner.agentId, null));
     }
     // batch() runs the statements atomically: the expense and its abono are saved together or not at all.
     await db.batch(stmts);
@@ -370,19 +553,25 @@ async function handleAddExpense(db, env, data) {
 }
 
 // Saves several ledger entries (and their optional abonos) in one atomic batch.
-async function handleAddLedgerEntries(db, env, data) {
+// Saves several ledger entries (and their optional abonos) in one atomic batch.
+async function handleAddLedgerEntries(db, env, data, auth) {
   try {
+    const proj = await db.prepare("SELECT id, main_agent_id, co_agent_id FROM projects WHERE id = ?").bind(data.projectId).first();
+    if (!proj) return { success: false, message: "Project not found." };
+    if (!canAccessProject(proj, auth)) return NOT_AUTHORIZED;
+    const owner = resolveRecordOwner(proj, data, auth);
+
     const entries = Array.isArray(data.entries) ? data.entries : [];
     if (entries.length === 0) return { success: false, message: "No entries to save." };
+    if (entries.length > 50) return { success: false, message: "Too many entries in one save (max 50)." };
 
-    const allowedTypes = ['Sales', 'Payment', 'Expense', 'Deduction', 'Abono'];
     const insertSql = `INSERT INTO project_ledger (id, project_id, type, description, amount, agent_name, agent_id, receipt_url, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`;
     const stmts = [];
 
     // Validate everything and upload receipts BEFORE touching the database.
     for (const [i, e] of entries.entries()) {
       const amount = Number(e.amount);
-      if (!allowedTypes.includes(e.type)) return { success: false, message: `Entry ${i + 1}: invalid record type.` };
+      if (!LEDGER_TYPES.includes(e.type)) return { success: false, message: `Entry ${i + 1}: invalid record type.` };
       if (!e.description || !String(e.description).trim()) return { success: false, message: `Entry ${i + 1}: description is required.` };
       if (!Number.isFinite(amount)) return { success: false, message: `Entry ${i + 1}: invalid amount.` };
 
@@ -392,12 +581,12 @@ async function handleAddLedgerEntries(db, env, data) {
         if (gasRes && gasRes.fileUrl) receiptUrl = gasRes.fileUrl;
       }
 
-      stmts.push(db.prepare(insertSql).bind(crypto.randomUUID(), data.projectId, e.type, e.description, amount, data.agentName, data.agentId, receiptUrl));
+      stmts.push(db.prepare(insertSql).bind(crypto.randomUUID(), proj.id, e.type, e.description, amount, owner.agentName, owner.agentId, receiptUrl));
 
       if (e.type === 'Expense' && e.isAbono && e.abonoAmount) {
         const abonoAmount = Number(e.abonoAmount);
         if (!Number.isFinite(abonoAmount)) return { success: false, message: `Entry ${i + 1}: invalid abono amount.` };
-        stmts.push(db.prepare(insertSql).bind(crypto.randomUUID(), data.projectId, 'Abono', e.description + " (Abono)", abonoAmount, data.agentName, data.agentId, null));
+        stmts.push(db.prepare(insertSql).bind(crypto.randomUUID(), proj.id, 'Abono', e.description + " (Abono)", abonoAmount, owner.agentName, owner.agentId, null));
       }
     }
 
@@ -406,12 +595,17 @@ async function handleAddLedgerEntries(db, env, data) {
   } catch (err) { return { success: false, message: err.toString() }; }
 }
 
-async function handleUpdateProjectStatus(db, data) {
+async function handleUpdateProjectStatus(db, data, auth) {
+  if (!PROJECT_STATUSES.includes(data.status)) return { success: false, message: "Invalid status." };
+  const proj = await db.prepare("SELECT id, main_agent_id, co_agent_id FROM projects WHERE name = ?").bind(data.projectName).first();
+  if (!proj) return { success: false, message: "Project not found." };
+  if (!canAccessProject(proj, auth)) return NOT_AUTHORIZED;
+
   if (data.status === 'Delivered') {
-      await db.prepare("UPDATE projects SET status = ?, invoice_number = ?, invoice_date = ?, due_date = ? WHERE name = ?")
-        .bind(data.status, data.invoiceNumber, data.invoiceDate, data.dueDate, data.projectName).run();
+      await db.prepare("UPDATE projects SET status = ?, invoice_number = ?, invoice_date = ?, due_date = ? WHERE id = ?")
+        .bind(data.status, data.invoiceNumber, data.invoiceDate, data.dueDate, proj.id).run();
   } else {
-      await db.prepare("UPDATE projects SET status = ? WHERE name = ?").bind(data.status, data.projectName).run();
+      await db.prepare("UPDATE projects SET status = ? WHERE id = ?").bind(data.status, proj.id).run();
   }
   return { success: true };
 }
@@ -423,11 +617,27 @@ async function handleUpdateProjectCustomer(db, data) {
   } catch(e) { return { success: false, message: e.toString() }; }
 }
 
-async function handleToggleTax(db, data) {
+async function handleToggleTax(db, data, auth) {
   try {
-    await db.prepare("UPDATE projects SET is_taxable = ? WHERE name = ?").bind(data.isTaxable ? 1 : 0, data.projectName).run();
+    const proj = await db.prepare("SELECT id, main_agent_id, co_agent_id FROM projects WHERE name = ?").bind(data.projectName).first();
+    if (!proj) return { success: false, message: "Project not found." };
+    if (!canAccessProject(proj, auth)) return NOT_AUTHORIZED;
+    await db.prepare("UPDATE projects SET is_taxable = ? WHERE id = ?").bind(data.isTaxable ? 1 : 0, proj.id).run();
     return { success: true };
   } catch (e) { return { success: false, message: e.toString() }; }
+}
+
+async function handleUpdateThumbnail(db, env, data, auth) {
+  if (!env.GAS_URL) return { success: false, message: "GAS_URL not configured." };
+  const proj = await db.prepare(`SELECT main_agent_id, co_agent_id FROM projects WHERE name = ?`).bind(data.projectName).first();
+  if (!proj) return { success: false, message: "Project not found." };
+  if (!canAccessProject(proj, auth)) return NOT_AUTHORIZED;
+  const gasRes = await proxyToGAS(env.GAS_URL, { action: 'uploadFile', data: { base64: data.fileData, fileName: "Thumb_" + data.projectName, subFolder: "Project Thumbnails" } });
+  if (gasRes && gasRes.fileUrl) {
+    await db.prepare(`UPDATE projects SET thumbnail_url = ? WHERE name = ?`).bind(gasRes.fileUrl, data.projectName).run();
+    return { success: true, thumbnailUrl: gasRes.fileUrl };
+  }
+  return { success: false, message: "Thumbnail upload failed at GAS." };
 }
 
 // ==========================================
@@ -467,10 +677,11 @@ async function handleGetUserQuotations(db, data) {
   } catch (e) { return { success: false, message: e.toString() }; }
 }
 
-async function handleGetQuotationDetail(db, data) {
+async function handleGetQuotationDetail(db, data, auth) {
   try {
     const q = await db.prepare("SELECT * FROM quotations WHERE quotation_number = ?").bind(data.qNumber).first();
     if (!q) return { success: false, message: "Quotation not found." };
+    if (auth.role !== 'Superuser' && q.prepared_by_id !== auth.uid) return NOT_AUTHORIZED;
 
     const itemsRes = await db.prepare("SELECT * FROM quotation_items WHERE quotation_id = ?").bind(q.id).all();
 
@@ -502,21 +713,30 @@ async function handleGetQuotationDetail(db, data) {
   } catch (e) { return { success: false, message: e.toString() }; }
 }
 
-async function handleUpdateQuotationStatus(db, data) {
-  await db.prepare("UPDATE quotations SET status = ? WHERE quotation_number = ?").bind(data.status, data.qNumber).run();
+async function handleUpdateQuotationStatus(db, data, auth) {
+  if (!QUOTATION_STATUSES.includes(data.status)) return { success: false, message: "Invalid status." };
+  const q = await db.prepare("SELECT id, status, prepared_by_id FROM quotations WHERE quotation_number = ?").bind(data.qNumber).first();
+  if (!q) return { success: false, message: "Quotation not found." };
+  if (auth.role !== 'Superuser') {
+    if (q.prepared_by_id !== auth.uid) return NOT_AUTHORIZED;
+    if (q.status === 'Approved') return { success: false, message: "Approved quotations can only be changed by a Superuser." };
+  }
+  await db.prepare("UPDATE quotations SET status = ? WHERE id = ?").bind(data.status, q.id).run();
   return { success: true };
 }
 
-async function handleDeleteQuotation(db, data) {
-  const auth = await db.prepare("SELECT id FROM accounts WHERE id = ? AND password = ?").bind(data.userId, data.pass).first();
-  if (!auth) return { success: false, message: "Incorrect Password." };
-  await db.prepare("UPDATE quotations SET is_deleted = 1 WHERE quotation_number = ?").bind(data.qNumber).run();
+async function handleDeleteQuotation(db, data, auth) {
+  const q = await db.prepare("SELECT id, prepared_by_id FROM quotations WHERE quotation_number = ?").bind(data.qNumber).first();
+  if (!q) return { success: false, message: "Quotation not found." };
+  if (auth.role !== 'Superuser' && q.prepared_by_id !== auth.uid) return NOT_AUTHORIZED;
+  if (!(await verifyAccountPassword(db, auth.uid, data.pass))) return { success: false, message: "Incorrect Password." };
+  await db.prepare("UPDATE quotations SET is_deleted = 1 WHERE id = ?").bind(q.id).run();
   return { success: true };
 }
 
+// Superuser only (checked in routeAction); still asks for the password.
 async function handleRestoreQuotation(db, data) {
-  const auth = await db.prepare("SELECT * FROM accounts WHERE username = ? AND password = ? AND role = 'Superuser'").bind(data.user, data.pass).first();
-  if (!auth) return { success: false, message: "Not authorized." };
+  if (!(await verifyAccountPassword(db, data.userId, data.pass))) return { success: false, message: "Incorrect Password." };
   await db.prepare("UPDATE quotations SET is_deleted = 0 WHERE quotation_number = ?").bind(data.qNumber).run();
   return { success: true };
 }
@@ -593,6 +813,8 @@ async function handleEditQuotation(db, data) {
     const caller = await db.prepare("SELECT role FROM accounts WHERE id = ?").bind(data.userId).first();
     if (!caller) return { success: false, message: "Unauthorized." };
 
+    if (caller.role !== 'Superuser' && q.prepared_by_id !== data.userId) return NOT_AUTHORIZED;
+
     if (q.status === 'Approved' && caller.role !== 'Superuser') {
       return { success: false, message: "Cannot edit an Approved quotation." };
     }
@@ -665,11 +887,11 @@ async function handleSaveCustomer(db, data) {
   } catch (e) { return { success: false, message: e.toString() }; }
 }
 
+// Superuser only (checked in routeAction); still asks for the password.
 async function handleDeleteDbCustomer(db, data) {
   try {
     const { id, userId, pass } = data;
-    const auth = await db.prepare("SELECT id FROM accounts WHERE id = ? AND password = ?").bind(userId, pass).first();
-    if (!auth) return { success: false, message: "Incorrect password." };
+    if (!(await verifyAccountPassword(db, userId, pass))) return { success: false, message: "Incorrect password." };
     await db.prepare("DELETE FROM customers WHERE id = ?").bind(id).run();
     return { success: true };
   } catch (e) { return { success: false, message: e.toString() }; }
