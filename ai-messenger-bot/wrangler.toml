@@ -1,9 +1,9 @@
-name = "YOUR_WORKER_NAME"
+name = "chat-api.etchsignage.com"
 main = "src/index.js"
 compatibility_date = "2026-01-01"
 keep_vars = true
 
 [[kv_namespaces]]
 binding = "BOT_STATE"
-id = "YOUR_KV_NAMESPACE_ID"
+id = "e52467dfc6a7464f88383bfface889f3"
 
