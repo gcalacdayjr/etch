@@ -6,3 +6,4 @@ keep_vars = true
 [[kv_namespaces]]
 binding = "BOT_STATE"
 id = "YOUR_KV_NAMESPACE_ID"
+
