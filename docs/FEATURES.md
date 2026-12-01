@@ -86,3 +86,12 @@ See "Login and session" above for the rules, tests and deploy steps. Summary: si
 - **Rules:** the ids in `index.html` and `components.js` that scripts use are checked by `run-tests.sh` (add new ones there). Keep Escape working for every layer: dialog, window, + sheet, profile page.
 - **Tests:** `tools/tests/shell.test.mjs` (28 checks: profile page, + sheet, photo sync, filter badge and count, default view, empty state). Looks still need a person on a phone.
 - **Deploy:** upload `Agent/` (cache `etch-system-v6`), hard-refresh twice. No Worker or database change.
+
+## Code structure for cheaper updates (November 2026)
+- **Why:** reading a 78 KB file to change one window wasted most of the working budget. Files are now split by feature, and a generated code map says where everything is.
+- **What changed:** `components.js` is a 25-line registry; the window markup is in `js/modals/<feature>.js` and mounted by `components-mount.js`. `ui.js` was split into `ui.js` (shell), `auth.js` (sign-in/session) and `account.js` (settings forms). `ledger.js` became `ledger.js`, `ledger-calc.js`, `ledger-records.js` plus `soa.js` (also took `generateSOAForProject` from the dashboard). `dashboard.js` became core + `dashboard-cards.js` + `dashboard-metrics.js`. The ledger screen markup moved from `index.html` to `js/modals/ledger-sheet.js`.
+- **Behaviour is unchanged.** Checked by loading the old and new app in jsdom: all 25 windows have identical markup, all 249 element ids have identical markup (only the container that now holds the ledger screen differs), and no global function was lost.
+- **Tools:** `node tools/codemap.mjs` (writes `docs/CODEMAP.md`), `node tools/tests/surface.test.mjs [--update]`, size budget in `run-tests.sh`.
+- **Rules:** see CLAUDE.md section 3 (small files, how to add a script, `Object.assign` for manager methods, markup via `AppComponents.register`).
+- **Not done:** `Agent/worker/URL_API.js` (about 48 KB) is still one file. Splitting it needs the deploy method decided (see below). `quotation-history.js` and `customer.js` are the next biggest scripts.
+- **Deploy:** upload `Agent/` (cache `etch-system-v7`), hard-refresh twice. No Worker or database change.

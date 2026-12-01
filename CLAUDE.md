@@ -3,6 +3,7 @@
 Always read sections 1, 2, 2a, 2b, 3, 6. Standards (UI/UX, install, layout, data safety, security, testing) live in `docs/STANDARDS.md`: run `grep -n "^## " docs/STANDARDS.md` and read only the section the task touches.
 | Task touches | Read |
 |---|---|
+| Finding the code to change | `docs/CODEMAP.md` (grep the file name, then read only those lines) |
 | Look, spacing, accessibility | STANDARDS: 4 UI/UX |
 | Install, routing, caching, offline | STANDARDS: 4b |
 | Windows, margins, mobile-app feel | STANDARDS: 4c |
@@ -17,12 +18,13 @@ Always read sections 1, 2, 2a, 2b, 3, 6. Standards (UI/UX, install, layout, data
 Monorepo of two independent projects, each on its own subdomain with its own entry point (no shared index, no cross-folder imports). `Agent/` is the Etch Portal: vanilla JS front end (classic `<script>` tags sharing globals, Tailwind CDN, no bundler) on Cloudflare Pages (drag-and-drop upload, `.html/.css/.js` only), one Cloudflare Worker (`Agent/worker/URL_API.js`) with D1, and a Google Apps Script (`Agent/GAS/code.gs`) for Drive uploads. `ai-messenger-bot/` is a Cloudflare Worker (KV `BOT_STATE`) answering Facebook Messenger with Gemini; deployed with `wrangler deploy`.
 
 ## 2. Rules for every task
-- Read this file first, then only the files the task needs. Never read big docs whole: grep headings, read the section.
+- Read this file first, then only what the task needs. Find code through `docs/CODEMAP.md` (`grep -n -A20 'dashboard-cards.js' docs/CODEMAP.md` lists a file's functions with line ranges), then read just those lines (`sed -n '70,90p' Agent/js/dashboard.js`). Never open a whole file to change one function, and never read big docs whole: grep headings, read the section.
 - Reply format: what changed, what was tested, what to deploy (in order), one next step. Keep explanations brief.
 - Give full replacement files when asked to hand over code.
 - Plan briefly, work in small batches, one feature per commit.
 - Test first. One command runs everything: `bash tools/tests/run-tests.sh` (syntax, file references, unit, auth rules, jsdom UI behaviour; first run installs jsdom). jsdom cannot show how a screen looks: for any UI change, ask for one manual check on a real phone.
 - Commit and push to `main` only after tests pass: `git pull --rebase origin main`, then push. Use `git add -A` (or name new files) so new files are not left out of the commit.
+- After adding, renaming or moving a file or function, run `node tools/codemap.mjs` and commit `docs/CODEMAP.md` (a test fails if it is stale).
 - Same commit as the code: add a section at the END of `docs/FEATURES.md` (what, rules, tests, deploy steps). Update the map in section 7 when a file is added or changes job.
 - Bump `CACHE_NAME` (`etch-system-vN`) in `Agent/sw.js` on every front-end change, and keep its asset list in step with `index.html`.
 - A new standing rule agreed in chat goes into the README "Working Agreement".
@@ -65,6 +67,8 @@ Performance and cost (free-tier limits are real)
 - A feature that adds a request to every screen load needs a reason in its feature note.
 
 Etch specifics and exceptions
+- Keep files small: each `Agent/js` file under 24 KB (about 300 lines), `index.html` and `styles.css` under 40 KB; `run-tests.sh` fails otherwise. When a file grows past that, split it by feature. Scripts are classic and share globals, so a new file needs: its `<script>` tag in `index.html` (order matters), its entry in `Agent/sw.js` `CORE_ASSETS`, a bumped `CACHE_NAME`, and a fresh code map. Add methods to an existing manager with `Object.assign(window.DashboardManager, {...})` (see `dashboard-cards.js`). Window markup goes in `Agent/js/modals/<feature>.js` via `AppComponents.register(name, html)`, never inline in a big file.
+- `node tools/tests/surface.test.mjs` guards a refactor: every script must load, no global function or element id may disappear, and every inline `onclick` must call something that exists. After an intended change run it with `--update` and commit the snapshot.
 - Schema changes are numbered SQL files in `Agent/worker/migrations/` run manually in D1 (not lazy creation). Every migration must be safe to re-run (`IF NOT EXISTS`) and say what to check first.
 - Messages and confirmations use `toast()`, `confirmAction()`, `askPassword()` from `js/feedback.js`, never `alert/confirm/prompt`. Give every icon-only button a `title`. Do not use Tailwind's `.fixed` for toasts or dialogs (the router hides every open `.fixed` on navigation).
 - Use `escapeHtml()` for text in `innerHTML` and `jsAttr()` for values inside inline `onclick` attributes (both in `Agent/js/globals.js`). Parse DB timestamps with `parseDbDate()`: D1 stores UTC.
@@ -87,13 +91,17 @@ Deploy order: D1 migration, then Worker, then site files, so a new page never ca
 ## 7. Project map
 | Area | Files | Owns |
 |---|---|---|
-| Agent API | `Agent/worker/URL_API.js`, `worker/migrations/` | all actions (switch), D1 tables accounts, app_config, customers, projects, project_ledger, quotations, quotation_items |
+| Agent API | `Agent/worker/URL_API.js`, `worker/migrations/` | all actions (router switch), D1 tables accounts, app_config, customers, projects, project_ledger, quotations, quotation_items |
 | Agent files | `Agent/GAS/code.gs` | Drive uploads (signatures, logos, thumbnails, receipts) |
-| Agent shell | `Agent/index.html`, `styles.css`, `sw.js`, `js/globals.js`, `feedback.js`, `a11y.js`, `components.js`, `router.js`, `ui.js`, `privacy.js` | layout, config/session state + helpers, toasts/dialogs, accessibility helper, modal markup, hash router, auth/drawers + modal stack, amount hiding |
-| Agent screens | `js/dashboard.js`, `project.js`, `ledger.js`, `customer.js`, `quotation-form.js`, `quotation-history.js`, `quotation_pdf.js`, `soa_pdf.js` | dashboard, projects, ledger/SOA list, customers, quotations, PDFs |
+| Agent shell | `index.html`, `styles.css`, `sw.js`, `js/globals.js`, `feedback.js`, `a11y.js`, `router.js`, `ui.js`, `privacy.js` | layout, config/session helpers, toasts/dialogs, accessibility, hash router, windows/menus/profile page/+ sheet, amount hiding |
+| Agent windows (markup) | `js/components.js`, `js/modals/<feature>.js` (quotation, soa, project, finance, account, common, ledger, ledger-sheet, customer), `js/components-mount.js` | all modal/window HTML, registered then mounted before other scripts run |
+| Agent sign-in | `js/auth.js`, `js/account.js` | login, session restore, logout; account settings forms |
+| Agent dashboard | `js/dashboard.js`, `dashboard-cards.js`, `dashboard-metrics.js` | tabs/filters/fetch, project cards and rows, money summary + fixed costs |
+| Agent projects and ledger | `js/project.js`, `ledger.js`, `ledger-calc.js`, `ledger-records.js`, `soa.js` | create project, ledger sheet, numbers and payout cards, record form, statement list |
+| Agent quotations, customers, PDFs | `js/quotation-form.js`, `quotation-history.js`, `quotation_pdf.js`, `soa_pdf.js`, `customer.js` | quotation create/edit/list, PDF previews, customer DB |
 | Agent unused | `js/pwa.js` | legacy blob manifest/SW generator, not loaded |
 | Messenger bot | `ai-messenger-bot/src/index.js`, `modules/webhook`, `ai`, `messenger`, `state`, `wrangler.toml` | webhook, Gemini reply + pricing prompt, Send API, KV pause/history |
-| Tests | `tools/tests/run-tests.sh`, `unit.test.mjs`, `auth.test.mjs`, `ui.test.mjs`, `shell.test.mjs` | syntax, file references, shell ids, no native dialogs, helpers, mocked-Worker handlers, access rules, jsdom UI + shell behaviour |
+| Tests and tools | `tools/codemap.mjs`, `tools/tests/run-tests.sh`, `unit.test.mjs`, `auth.test.mjs`, `ui.test.mjs`, `shell.test.mjs`, `surface.test.mjs` | syntax, file references, shell ids, no native dialogs, helpers, mocked-Worker handlers, access rules, jsdom UI + shell behaviour |
 | Docs | `README.md`, `CLAUDE.md`, `docs/FEATURES.md`, `docs/STANDARDS.md`, `Agent/README.md` | working agreement, method, features, standards, Agent architecture |
 
 ## 7b. Where to look for a feature
@@ -130,6 +138,7 @@ Rule: the UI hides what a role cannot do, the backend refuses it. Every row here
 
 ## 8. Recent changes (newest last; details in docs/FEATURES.md)
 - 2026-11: hardening pass (escaping, UTC dates, network-first SW, SOA wiring, atomic batches, fixed costs superuser-only, D1 migration 001).
+- 2026-11: monolith split for cheaper updates: `components.js` (78 KB) became a registry plus `js/modals/<feature>.js`; `ui.js`, `ledger.js`, `dashboard.js` split by feature; code map, size budget and structure snapshot tests added (cache `etch-system-v7`). Behaviour unchanged: all 249 element ids and all global functions verified identical.
 - 2026-11: UI/UX batch 3: screen-fit (`100dvh`), new tab bar (Home, Quotes, +, Statements, Profile) with + action sheet, full-screen profile page, one summary header instead of four cards, Filters sheet, more full-screen windows on phones (cache `etch-system-v6`).
 - 2026-11: UI/UX batch 2: app-style look (light top bar, docked tab bar, hero cards, bottom sheets, design tokens in `styles.css`).
 - 2026-11: UI/UX batch 1 (toasts and dialogs instead of native alerts, Escape + focus handling, accessibility labels and tap areas, phone safe areas, empty states, loading placeholders fixed; cache `etch-system-v4`).

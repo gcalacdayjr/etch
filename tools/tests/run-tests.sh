@@ -19,16 +19,22 @@ done
 for s in $(grep -o "'/js/[^']*'" Agent/sw.js | tr -d "'"); do
   [ -f "Agent$s" ] || { echo "FAIL sw.js caches missing file: $s"; fail=1; }
 done
+idx=$(grep -o 'src="js/[^"]*"' Agent/index.html | sed 's/src="//;s/"//' | sort)
+swl=$(grep -o "'/js/[^']*'" Agent/sw.js | tr -d "'" | sed 's#^/##' | sort)
+[ "$idx" = "$swl" ] || { echo "FAIL sw.js CORE_ASSETS and the scripts in index.html differ (update sw.js and bump CACHE_NAME)"; diff <(echo "$idx") <(echo "$swl"); fail=1; }
 grep -q "CACHE_NAME = 'etch-system-v[0-9]*'" Agent/sw.js || { echo "FAIL sw.js CACHE_NAME missing or malformed"; fail=1; }
 
-echo "== app shell ids used by the scripts =="
-for id in appView appTitle headerLogo1 headerAvatar displayUserName menu-dashboard menu-quotations bottomNavContainer fabMenu fabBtn fabIcon dashboardView quotationsView dashProjectsContainer adminDashboard agentDashboard dashNetIncome agentGrossShare ledgerModal ledgerBottomNav ledgerNavPrev ledgerNavNext ledgerNavCounter ledgerFAB accountMenu menuAvatar menuName menuUsername menuEmail menuSigStatus logoUploadSection dockAvatar dock-profile dock-soa fabScrim dashFilterBtn dashFilterBadge dashCount dashGrossRev dashProjExp dashFixedCosts topNetProfit ledgerNetProfitLabel totalCashBal unpaidBal; do
-  grep -q "id=\"$id\"" Agent/index.html || { echo "FAIL index.html lost id=\"$id\" (scripts depend on it)"; fail=1; }
-done
+echo "== file size budget (keeps files small enough to read cheaply) =="
+check_size() { # path limit_bytes
+  local sz; sz=$(wc -c < "$1"); if [ "$sz" -gt "$2" ]; then echo "FAIL $1 is $sz bytes, over its budget of $2: split it by feature (see CLAUDE.md section 3)"; fail=1; fi
+}
+while IFS= read -r f; do check_size "$f" 24000; done < <(find Agent/js -name '*.js')
+check_size Agent/index.html 40000
+check_size Agent/styles.css 40000
+check_size Agent/worker/URL_API.js 50000   # temporary allowance: split pending (needs the deploy method decided)
 
-for id in dashFilterModal dashCustomerFilter dashStartDate dashEndDate; do
-  grep -q "id=\"$id\"" Agent/js/components.js || { echo "FAIL components.js lost id=\"$id\" (dashboard filters depend on it)"; fail=1; }
-done
+echo "== code map up to date =="
+node tools/codemap.mjs --check || fail=1
 
 echo "== no native dialogs =="
 if grep -nE "\\b(alert|confirm|prompt)\\(" Agent/js/*.js | grep -v "Agent/js/feedback.js"; then
@@ -48,6 +54,8 @@ fi
 if [ -d tools/tests/node_modules/jsdom ]; then
   node tools/tests/ui.test.mjs || fail=1
   node tools/tests/shell.test.mjs || fail=1
+  echo "== structure (scripts load, globals, ids, inline handlers) =="
+  node tools/tests/surface.test.mjs || fail=1
 fi
 
 if [ $fail -eq 0 ]; then echo "ALL PASSED"; else echo "SOME TESTS FAILED"; fi

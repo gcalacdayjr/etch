@@ -40,7 +40,7 @@ const HTML = `<!DOCTYPE html><html><body>
 
 const dom = new JSDOM(HTML, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://etch.test/' });
 const w = dom.window;
-for (const f of ['globals.js', 'feedback.js', 'router.js', 'ui.js', 'privacy.js', 'dashboard.js'])
+for (const f of ['globals.js', 'feedback.js', 'router.js', 'ui.js', 'privacy.js', 'dashboard.js', 'dashboard-cards.js', 'dashboard-metrics.js'])
   w.eval(fs.readFileSync('Agent/js/' + f, 'utf8'));
 const doc = w.document;
 const key = (el, k) => el.dispatchEvent(new w.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));

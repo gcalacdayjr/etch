@@ -1,3 +1,9 @@
+// ==========================================================
+// GLOBALS.JS
+// Config and session state (API_URL, session*, allProjects...), apiCall (sends the signed token),
+// image/date/escape helpers (escapeHtml, jsAttr, parseDbDate, localDateStr, formatImageUrl).
+// ==========================================================
+
 // --- CONFIGURATION & STATE ---
 var API_URL = "https://agent-api.gcalacdayjr.workers.dev/"; 
 var ITEMS_PER_PAGE = 10;

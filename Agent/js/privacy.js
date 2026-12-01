@@ -1,3 +1,8 @@
+// ==========================================================
+// PRIVACY.JS
+// Amount hiding: fmt() currency formatter (shows *** when hidden) and toggleAmountVisibility().
+// ==========================================================
+
 // --- PRIVACY TOGGLE ---
 var amountsHidden = false;
 
