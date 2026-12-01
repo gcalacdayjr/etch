@@ -103,7 +103,7 @@ document.getElementById('newProjectForm')?.addEventListener('submit', async (e) 
         closeFSModal('newProjectModal');
         if (typeof fetchAndRenderDashboard === 'function') fetchAndRenderDashboard();
     } else {
-        alert("Error: " + res.message);
+        toast("Error: " + res.message);
     }
 });
 
@@ -133,7 +133,7 @@ async function handleThumbUpload(event) {
     if (res.success && typeof fetchAndRenderDashboard === 'function') {
         fetchAndRenderDashboard();
     } else if (!res.success) {
-        alert("Failed: " + (res.message || ""));
+        toast("Failed: " + (res.message || ""));
     }
 }
 

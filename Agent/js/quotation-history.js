@@ -64,6 +64,8 @@ const QuotationHistoryManager = {
             const inactiveClass = 'p-1.5 rounded text-gray-400 hover:text-gray-600 transition';
             gridBtn.className = mode === 'grid' ? activeClass : inactiveClass;
             listBtn.className = mode === 'list' ? activeClass : inactiveClass;
+            gridBtn.setAttribute('aria-pressed', String(mode === 'grid'));
+            listBtn.setAttribute('aria-pressed', String(mode === 'list'));
         }
         this.render();
     },
@@ -128,7 +130,10 @@ const QuotationHistoryManager = {
         // Safeguard to ensure classes override always preserves the min-height for swiping capabilities
         if (paginatedItems.length === 0) {
             container.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 min-h-[75vh] content-start';
-            container.innerHTML = "<p class='col-span-full text-center text-gray-500 font-semibold py-8'>No quotations found.</p>";
+            const searching = !!(document.getElementById('searchBar')?.value || '').trim() || this.state.tabStatus !== 'All';
+            container.innerHTML = searching
+                ? `<div class="col-span-full text-center py-10"><p class="text-gray-700 font-bold mb-1">No quotations match</p><p class="text-sm text-gray-500">Try a different search, or pick the All tab.</p></div>`
+                : `<div class="col-span-full text-center py-10"><p class="text-gray-700 font-bold mb-1">No quotations yet</p><p class="text-sm text-gray-500">Tap the + button below, then New Quotation.</p></div>`;
             document.getElementById('prevQuoteBtn')?.classList.add('hidden');
             document.getElementById('nextQuoteBtn')?.classList.add('hidden');
             return;
@@ -278,7 +283,7 @@ const QuotationHistoryManager = {
             this.state.allQuotations = this.state.allQuotations.filter(q => q.quotation_number !== qNum);
             this.filter();
         } else {
-            alert("Error: " + res.message);
+            toast("Error: " + res.message);
         }
     },
 
@@ -289,7 +294,7 @@ const QuotationHistoryManager = {
             if (idx > -1) this.state.allQuotations[idx].status = newStatus;
             this.filter();
         } else {
-            alert("Failed to update status.");
+            toast("Failed to update status.");
             if (selectEl) {
                 const orig = this.state.allQuotations.find(q => q.quotation_number === qNum);
                 if (orig) {

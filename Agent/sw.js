@@ -4,13 +4,14 @@
  * Strategy: network-first (always try the latest files), fall back to cache when offline.
  */
 
-const CACHE_NAME = 'etch-system-v3';
+const CACHE_NAME = 'etch-system-v4';
 const CORE_ASSETS = [
     '/',
     '/index.html',
     '/styles.css',
     '/js/components.js',
     '/js/globals.js',
+    '/js/feedback.js',
     '/js/router.js',
     '/js/ui.js',
     '/js/privacy.js',
@@ -21,7 +22,8 @@ const CORE_ASSETS = [
     '/js/quotation-form.js',
     '/js/quotation-history.js',
     '/js/quotation_pdf.js',
-    '/js/soa_pdf.js'
+    '/js/soa_pdf.js',
+    '/js/a11y.js'
 ];
 
 // Install: pre-cache core assets one by one so a single missing file cannot fail the install

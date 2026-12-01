@@ -22,6 +22,8 @@ const DashboardManager = {
             
             gridBtn.className = mode === 'grid' ? activeClass : inactiveClass;
             listBtn.className = mode === 'list' ? activeClass : inactiveClass;
+            gridBtn.setAttribute('aria-pressed', String(mode === 'grid'));
+            listBtn.setAttribute('aria-pressed', String(mode === 'list'));
         }
         this.renderUI();
     },
@@ -269,6 +271,25 @@ const DashboardManager = {
         });
     },
 
+    _hasActiveFilters() {
+        return !!(document.getElementById('dashStartDate')?.value || document.getElementById('dashEndDate')?.value || document.getElementById('dashCustomerFilter')?.value);
+    },
+
+    // Friendly empty state: say why it is empty and what to do next.
+    _emptyHTML(isAgent) {
+        if (this._hasActiveFilters()) {
+            return `<div class="col-span-full text-center py-10">
+                <p class="text-gray-700 font-bold mb-1">No projects match these filters</p>
+                <p class="text-sm text-gray-500 mb-3">Try a wider date range or another customer.</p>
+                <button onclick="clearDashFilters()" style="min-height:44px" class="px-4 rounded-lg border border-indigo-200 text-indigo-700 bg-indigo-50 hover:bg-indigo-100 font-bold text-sm transition">Clear filters</button>
+            </div>`;
+        }
+        return `<div class="col-span-full text-center py-10">
+            <p class="text-gray-700 font-bold mb-1">No ${escapeHtml(this.state.tabStatus === 'All' ? '' : this.state.tabStatus.toLowerCase() + ' ')}projects yet</p>
+            <p class="text-sm text-gray-500">Tap the + button below to create a project.</p>
+        </div>`;
+    },
+
     _renderAdminView(container, filteredProj, activeFC) {
         const adminDash = document.getElementById('adminDashboard');
         const agentDash = document.getElementById('agentDashboard');
@@ -278,7 +299,7 @@ const DashboardManager = {
 
         if (filteredProj.length === 0) {
             container.className = 'grid grid-cols-1';
-            container.innerHTML = "<p class='col-span-full text-center py-6 text-gray-500 font-bold'>No projects match this filter.</p>";
+            container.innerHTML = this._emptyHTML(false);
         } else {
             const projData = this._processProjectData(filteredProj, 'superuser');
             if (this.state.viewMode === 'list') this._renderProjectListView(container, projData, 'superuser');
@@ -297,7 +318,7 @@ const DashboardManager = {
         let totalAgentShare = 0;
         if (filteredProj.length === 0) {
             container.className = 'grid grid-cols-1';
-            container.innerHTML = "<p class='col-span-full text-center py-6 text-gray-500 font-bold'>No active projects for you in this filter.</p>";
+            container.innerHTML = this._emptyHTML(true);
         } else {
             const projData = this._processProjectData(filteredProj, 'agent');
             projData.forEach(d => totalAgentShare += d.grossShare);
@@ -540,7 +561,7 @@ const DashboardManager = {
             if (typeof closeFSModal === 'function') closeFSModal('editProjectCustomerModal');
             this.fetchAndRender();
         } else {
-            alert("Error updating customer: " + res.message);
+            toast("Error updating customer: " + res.message);
         }
     },
 
@@ -571,7 +592,7 @@ const DashboardManager = {
             if (dateInput) dateInput.value = new Date().toISOString().split('T')[0];
             this.fetchAndRender();
         } else {
-            alert("Error: " + res.message);
+            toast("Error: " + res.message);
         }
     },
 
@@ -616,17 +637,17 @@ window.generateSOAForProject = async function(projectId, event) {
                 if (typeof openSOAPDFPreview === 'function') {
                     openSOAPDFPreview(soaData);
                 } else {
-                    alert("SOA viewer script is not loaded properly.");
+                    toast("SOA viewer script is not loaded properly.");
                 }
             } else {
-                alert("No statement available. Statements are only generated for delivered projects that still have an unpaid balance.");
+                toast("No statement available. Statements are only generated for delivered projects that still have an unpaid balance.");
             }
         } else {
-            alert("Failed to fetch SOA data.");
+            toast("Failed to fetch SOA data.");
         }
     } catch (e) {
         if (typeof hideLoading === 'function') hideLoading();
-        alert("An error occurred while fetching SOA details.");
+        toast("An error occurred while fetching SOA details.");
         console.error(e);
     }
 };

@@ -51,7 +51,7 @@ function onAuthExpired() {
     _authExpiredHandled = true;
     try { localStorage.removeItem('etch_t'); localStorage.removeItem('etch_p'); } catch (e) {}
     sessionToken = "";
-    alert("Your session has expired. Please sign in again.");
+    try { sessionStorage.setItem('etch_notice', JSON.stringify({ message: "Your session has expired. Please sign in again.", type: "info" })); } catch (e) {}
     location.reload();
 }
 

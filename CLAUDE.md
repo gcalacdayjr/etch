@@ -21,7 +21,7 @@ Monorepo of two independent projects, each on its own subdomain with its own ent
 - Reply format: what changed, what was tested, what to deploy (in order), one next step. Keep explanations brief.
 - Give full replacement files when asked to hand over code.
 - Plan briefly, work in small batches, one feature per commit.
-- Test first. One command runs everything: `bash tools/tests/run-tests.sh` (syntax, file references, unit + mocked-Worker tests). There is no browser/phone-width check yet: for any UI change, say so and ask for one manual check on a real phone.
+- Test first. One command runs everything: `bash tools/tests/run-tests.sh` (syntax, file references, unit, auth rules, jsdom UI behaviour; first run installs jsdom). jsdom cannot show how a screen looks: for any UI change, ask for one manual check on a real phone.
 - Commit and push to `main` only after tests pass: `git pull --rebase origin main`, then push. Use `git add -A` (or name new files) so new files are not left out of the commit.
 - Same commit as the code: add a section at the END of `docs/FEATURES.md` (what, rules, tests, deploy steps). Update the map in section 7 when a file is added or changes job.
 - Bump `CACHE_NAME` (`etch-system-vN`) in `Agent/sw.js` on every front-end change, and keep its asset list in step with `index.html`.
@@ -66,9 +66,10 @@ Performance and cost (free-tier limits are real)
 
 Etch specifics and exceptions
 - Schema changes are numbered SQL files in `Agent/worker/migrations/` run manually in D1 (not lazy creation). Every migration must be safe to re-run (`IF NOT EXISTS`) and say what to check first.
+- Messages and confirmations use `toast()`, `confirmAction()`, `askPassword()` from `js/feedback.js`, never `alert/confirm/prompt`. Give every icon-only button a `title`. Do not use Tailwind's `.fixed` for toasts or dialogs (the router hides every open `.fixed` on navigation).
 - Use `escapeHtml()` for text in `innerHTML` and `jsAttr()` for values inside inline `onclick` attributes (both in `Agent/js/globals.js`). Parse DB timestamps with `parseDbDate()`: D1 stores UTC.
 - Multi-row writes use `db.batch()`. IDs come from `crypto.randomUUID()`.
-- Known gaps against these rules (inline handlers, `alert()`, no login lockout, CORS `*`) are tracked in `docs/STANDARDS.md` "Etch status"; do not add new ones, and close them when touching the code.
+- Known gaps against these rules (inline handlers, no login lockout, CORS `*`) are tracked in `docs/STANDARDS.md` "Etch status"; do not add new ones, and close them when touching the code.
 
 ## 6. Definition of done (check before every push)
 - [ ] Tests pass (`<run-tests>`); UI change also passes the phone-width check; accessibility scan clean.
@@ -88,11 +89,11 @@ Deploy order: D1 migration, then Worker, then site files, so a new page never ca
 |---|---|---|
 | Agent API | `Agent/worker/URL_API.js`, `worker/migrations/` | all actions (switch), D1 tables accounts, app_config, customers, projects, project_ledger, quotations, quotation_items |
 | Agent files | `Agent/GAS/code.gs` | Drive uploads (signatures, logos, thumbnails, receipts) |
-| Agent shell | `Agent/index.html`, `styles.css`, `sw.js`, `js/globals.js`, `components.js`, `router.js`, `ui.js`, `privacy.js` | layout, config/session state + helpers, modal markup, hash router, auth/drawers, amount hiding |
+| Agent shell | `Agent/index.html`, `styles.css`, `sw.js`, `js/globals.js`, `feedback.js`, `a11y.js`, `components.js`, `router.js`, `ui.js`, `privacy.js` | layout, config/session state + helpers, toasts/dialogs, accessibility helper, modal markup, hash router, auth/drawers + modal stack, amount hiding |
 | Agent screens | `js/dashboard.js`, `project.js`, `ledger.js`, `customer.js`, `quotation-form.js`, `quotation-history.js`, `quotation_pdf.js`, `soa_pdf.js` | dashboard, projects, ledger/SOA list, customers, quotations, PDFs |
 | Agent unused | `js/pwa.js` | legacy blob manifest/SW generator, not loaded |
 | Messenger bot | `ai-messenger-bot/src/index.js`, `modules/webhook`, `ai`, `messenger`, `state`, `wrangler.toml` | webhook, Gemini reply + pricing prompt, Send API, KV pause/history |
-| Tests | `tools/tests/run-tests.sh`, `unit.test.mjs` | syntax, file references, helpers, mocked-Worker handlers |
+| Tests | `tools/tests/run-tests.sh`, `unit.test.mjs`, `auth.test.mjs`, `ui.test.mjs` | syntax, file references, no native dialogs, helpers, mocked-Worker handlers, access rules, jsdom UI behaviour |
 | Docs | `README.md`, `CLAUDE.md`, `docs/FEATURES.md`, `docs/STANDARDS.md`, `Agent/README.md` | working agreement, method, features, standards, Agent architecture |
 
 ## 7b. Where to look for a feature
@@ -129,5 +130,6 @@ Rule: the UI hides what a role cannot do, the backend refuses it. Every row here
 
 ## 8. Recent changes (newest last; details in docs/FEATURES.md)
 - 2026-11: hardening pass (escaping, UTC dates, network-first SW, SOA wiring, atomic batches, fixed costs superuser-only, D1 migration 001).
+- 2026-11: UI/UX batch 1 (toasts and dialogs instead of native alerts, Escape + focus handling, accessibility labels and tap areas, phone safe areas, empty states, loading placeholders fixed; cache `etch-system-v4`).
 - 2026-11: sessions + hashed passwords + default-deny access rules (needs `SESSION_SECRET` and `FINANCE_API_KEY` before deploy; cache `etch-system-v3`).
 - 2026-11: working method adopted (`CLAUDE.md`, `docs/STANDARDS.md`, `docs/FEATURES.md`, `tools/tests/run-tests.sh`).

@@ -82,7 +82,7 @@ const QuotationFormManager = {
             openFSModal('pdfModal');
             if(typeof showHistory === 'function') showHistory();
         } else {
-            alert("Error saving: " + res.message);
+            toast("Error saving: " + res.message);
         }
     },
 
@@ -91,7 +91,7 @@ const QuotationFormManager = {
         showLoading("Loading quotation...");
         const res = await apiCall("getQuotationDetail", { qNumber });
         hideLoading();
-        if (!res.success) { alert("Failed to load: " + res.message); return; }
+        if (!res.success) { toast("Failed to load: " + res.message); return; }
 
         const d = res.data;
         this.state.editingQNumber = qNumber;
@@ -172,7 +172,7 @@ const QuotationFormManager = {
             closeFSModal('editQuotationModal');
             if(typeof showHistory === 'function') showHistory();
         } else {
-            alert("Error: " + res.message);
+            toast("Error: " + res.message);
         }
     }
 };

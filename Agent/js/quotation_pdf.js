@@ -65,7 +65,7 @@ async function fetchAndPreparePDF(qNumber) {
     showLoading("Fetching Document Data...");
     const res = await apiCall("getQuotationDetail", { qNumber });
     hideLoading();
-    if (!res.success) { alert("Failed to load: " + res.message); return null; }
+    if (!res.success) { toast("Failed to load: " + res.message); return null; }
 
     const d = res.data;
 
@@ -270,7 +270,7 @@ async function downloadPDF(qNumber) {
                 console.error("PDF Generation Error:", err);
                 hideLoading();
                 if (wrapper) { wrapper.style.transform = savedTransform; wrapper.style.width = savedWidth; wrapper.style.height = savedHeight; }
-                alert("An error occurred. Make sure your logos and signature are valid images.");
+                toast("An error occurred. Make sure your logos and signature are valid images.");
             });
     }, 500);
 }

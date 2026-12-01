@@ -7,7 +7,7 @@ Sections are the shared standard; the table below records where Etch does not me
 | Standard | Etch today | Gap |
 |---|---|---|
 | Escape user text | Done in all render paths touched Nov 2026 (`escapeHtml`, `jsAttr` in `Agent/js/globals.js`) | Re-check new screens |
-| No native alert/confirm | `alert()`/`confirm()`/`prompt()` used widely | Add toast + confirm helpers, migrate |
+| No native alert/confirm | Done: `toast`, `confirmAction`, `askPassword` in `js/feedback.js`; a test fails if native dialogs return | None |
 | No inline event handlers / strict CSP | Inline `onclick` everywhere; Tailwind Play CDN | Needs delegated handlers + built CSS before a strict CSP |
 | Backend access rules | Done: signed token, default-deny router, ownership checks (`Agent/worker/URL_API.js` `routeAction`) | Lockout after repeated failures; CORS is still `*` |
 | Passwords hashed | Done: PBKDF2 in `accounts.password`, upgraded at login; browser keeps only the token | None |
@@ -15,7 +15,7 @@ Sections are the shared standard; the table below records where Etch does not me
 | Service worker | `Agent/sw.js`, network-first, `etch-system-vN` | Standard asks cache-first shell + bump on every change; Etch chose network-first so users always get fresh files |
 | Atomic writes | `db.batch()` for ledger entries and quotations | Unique-key migration must be run in D1 |
 | Dark mode | None | Optional |
-| Tests | `tools/tests/run-tests.sh` (syntax, file refs, unit, auth + access rules with a mocked D1) | No browser/phone-width test yet |
+| Tests | `tools/tests/run-tests.sh` (syntax, file refs, unit, auth + access rules with a mocked D1, jsdom UI behaviour) | No real-browser / phone-width screenshot test yet |
 
 ## 4. UI/UX standard (reuse in every project where it applies)
 Look and feel

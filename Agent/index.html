@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     
     <title>Etch System</title>
     <meta name="theme-color" content="#4338ca">
@@ -169,10 +169,10 @@
                                 <svg class="privacy-eye-off-icon w-4 h-4 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"></path></svg>
                             </button>
                             <div class="flex items-center gap-1 bg-gray-100 p-1 rounded-lg">
-                                <button id="projViewToggleGrid" onclick="setProjectViewMode('grid')" class="p-1.5 rounded bg-white text-indigo-600 shadow-sm border border-gray-200 transition" title="Grid View">
+                                <button id="projViewToggleGrid" aria-pressed="true" onclick="setProjectViewMode('grid')" class="p-1.5 rounded bg-white text-indigo-600 shadow-sm border border-gray-200 transition" title="Grid View">
                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
                                 </button>
-                                <button id="projViewToggleList" onclick="setProjectViewMode('list')" class="p-1.5 rounded text-gray-400 hover:text-gray-600 transition" title="List View">
+                                <button id="projViewToggleList" aria-pressed="false" onclick="setProjectViewMode('list')" class="p-1.5 rounded text-gray-400 hover:text-gray-600 transition" title="List View">
                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"></path></svg>
                                 </button>
                             </div>
@@ -188,10 +188,10 @@
                             <input type="text" id="searchBar" class="w-full pl-10 pr-3 py-2 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-sm" placeholder="Search customer or quotation #...">
                         </div>
                         <div class="flex items-center gap-1 bg-gray-100 p-1 rounded-lg shrink-0">
-                            <button id="viewToggleGrid" onclick="setQuoteViewMode('grid')" class="p-1.5 rounded bg-white text-indigo-600 shadow-sm border border-gray-200 transition" title="Grid View">
+                            <button id="viewToggleGrid" aria-pressed="true" onclick="setQuoteViewMode('grid')" class="p-1.5 rounded bg-white text-indigo-600 shadow-sm border border-gray-200 transition" title="Grid View">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
                             </button>
-                            <button id="viewToggleList" onclick="setQuoteViewMode('list')" class="p-1.5 rounded text-gray-400 hover:text-gray-600 transition" title="List View">
+                            <button id="viewToggleList" aria-pressed="false" onclick="setQuoteViewMode('list')" class="p-1.5 rounded text-gray-400 hover:text-gray-600 transition" title="List View">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"></path></svg>
                             </button>
                         </div>
@@ -234,7 +234,7 @@
                 </button>
 
                 <div class="shrink-0 mx-2 relative z-10 pointer-events-none" style="height: 80px; display: flex; align-items: center;">
-                    <button onclick="toggleFAB()" id="fabBtn" class="bg-white hover:bg-gray-50 text-indigo-600 rounded-full shadow-[0_4px_20px_rgb(0,0,0,0.15)] border border-gray-200 transform transition-transform focus:outline-none pointer-events-auto" style="width: 64px; height: 64px; display: flex; align-items: center; justify-content: center; margin-bottom: 22px;">
+                    <button onclick="toggleFAB()" id="fabBtn" aria-label="Create new" title="Create new" class="bg-white hover:bg-gray-50 text-indigo-600 rounded-full shadow-[0_4px_20px_rgb(0,0,0,0.15)] border border-gray-200 transform transition-transform focus:outline-none pointer-events-auto" style="width: 64px; height: 64px; display: flex; align-items: center; justify-content: center; margin-bottom: 22px;">
                         <svg id="fabIcon" class="w-7 h-7 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path></svg>
                     </button>
                 </div>
@@ -331,7 +331,7 @@
                 <span class="hidden sm:inline">Prev</span>
             </button>
 
-            <button id="ledgerFAB"
+            <button id="ledgerFAB" aria-label="Add record" title="Add record"
                 class="bg-indigo-600 hover:bg-indigo-700 text-white rounded-full shadow-[0_4px_20px_rgba(79,70,229,0.45)] border border-indigo-500 focus:outline-none transition-transform active:scale-95 flex items-center justify-center"
                 style="width: 52px; height: 52px; margin-bottom: 20px;">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path></svg>
@@ -353,6 +353,7 @@
 
     <script src="js/components.js"></script>
     <script src="js/globals.js"></script>
+    <script src="js/feedback.js"></script>
     <script src="js/router.js"></script>
     <script src="js/ui.js"></script>
     <script src="js/privacy.js"></script>
@@ -364,5 +365,6 @@
     <script src="js/quotation-history.js"></script>
     <script src="js/quotation_pdf.js"></script>
     <script src="js/soa_pdf.js"></script>
+    <script src="js/a11y.js"></script>
 </body>
 </html>

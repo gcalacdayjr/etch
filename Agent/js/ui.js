@@ -20,13 +20,56 @@ const UIManager = {
     // ==========================================
     // MODALS
     // ==========================================
+    _modalStack: [],
+    _modalOpeners: {},
+
     openFSModal(id) {
-        document.getElementById(id)?.classList.remove('hidden');
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.remove('hidden');
         document.body.style.overflow = 'hidden';
+
+        // Accessibility: announce as a dialog, remember where focus was, move focus into the window
+        el.setAttribute('role', 'dialog');
+        el.setAttribute('aria-modal', 'true');
+        const heading = el.querySelector('h1, h2');
+        if (heading && !el.hasAttribute('aria-label')) el.setAttribute('aria-label', heading.textContent.trim());
+        this._modalOpeners[id] = document.activeElement;
+        this._modalStack = this._modalStack.filter(x => x !== id);
+        this._modalStack.push(id);
+        el.setAttribute('tabindex', '-1');
+        try { el.focus({ preventScroll: true }); } catch (e) {} // the window itself, so no keyboard pops up on phones
+    },
+
+    // Escape closes the top-most open window by pressing its own close button (so any special close logic still runs).
+    _topOpenModalId() {
+        for (let i = this._modalStack.length - 1; i >= 0; i--) {
+            const el = document.getElementById(this._modalStack[i]);
+            if (el && !el.classList.contains('hidden')) return this._modalStack[i];
+        }
+        return null;
+    },
+
+    initKeyboard() {
+        document.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape' || e.defaultPrevented) return;
+            if (window.Feedback && Feedback.isDialogOpen()) return; // the dialog handles its own Escape
+            const id = this._topOpenModalId();
+            if (!id) return;
+            e.preventDefault();
+            const closer = document.getElementById(id).querySelector(`[onclick*="closeFSModal('${id}')"]`);
+            if (closer) closer.click(); else this.closeFSModal(id);
+        });
     },
 
     closeFSModal(id) {
         document.getElementById(id)?.classList.add('hidden');
+        this._modalStack = this._modalStack.filter(x => x !== id);
+        const opener = this._modalOpeners[id];
+        delete this._modalOpeners[id];
+        if (opener && document.contains(opener) && typeof opener.focus === 'function') {
+            try { opener.focus({ preventScroll: true }); } catch (e) {}
+        }
         // Exclude persistent/layered modals from the "restore scroll" check
         const openModals = document.querySelectorAll(
             '.fixed:not(.hidden):not(#loadingOverlay):not(.z-50):not(#navMenu):not(#accountMenu):not(#bottomNavContainer):not(#ledgerBottomNav):not(#ledgerModal):not(#ledgerBackdrop):not(#recordModal)'
@@ -308,7 +351,7 @@ const UIManager = {
                 newContact: document.getElementById('newContact').value
             });
             this.hideLoading();
-            if (res.success) { alert(res.message); this.logout(); }
+            if (res.success) { Feedback.notifyAfterReload(res.message, 'success'); this.logout(); }
             else if (feedback) { feedback.innerText = res.message; }
         });
 
@@ -322,9 +365,9 @@ const UIManager = {
             this.hideLoading();
             if (res.success) {
                 sessionHasSig = true;
-                alert("Saved!");
+                toast("Saved!");
                 this.closeFSModal('uploadSigModal');
-            } else alert("Error: " + res.message);
+            } else toast("Error: " + res.message);
         });
 
         // Avatar Preview
@@ -344,7 +387,7 @@ const UIManager = {
             e.preventDefault();
             const pass = document.getElementById('avatarPass').value;
             const file = document.getElementById('avatarFile').files[0];
-            if (!file) { alert("Please select an image."); return; }
+            if (!file) { toast("Please select an image."); return; }
             this.showLoading("Uploading avatar...");
             const fileData = await compressImageToWebP(file);
             const res = await apiCall("uploadAvatar", { pass, image: fileData });
@@ -354,9 +397,9 @@ const UIManager = {
                 const newSrc = formatImageUrl(sessionAvatarUrl);
                 document.getElementById('headerAvatar').src = newSrc;
                 document.getElementById('menuAvatar').src   = newSrc;
-                alert("Avatar updated!");
+                toast("Avatar updated!");
                 this.closeFSModal('uploadAvatarModal');
-            } else alert("Error: " + res.message);
+            } else toast("Error: " + res.message);
         });
 
         document.getElementById('updateProfileForm')?.addEventListener('submit', async (e) => {
@@ -379,9 +422,9 @@ const UIManager = {
                 
                 document.getElementById('displayUserName').innerText = sessionDisplayName.split(' ')[0];
                 this._refreshAccountDrawer();
-                alert("Profile updated!");
+                toast("Profile updated!");
                 this.closeFSModal('updateProfileModal');
-            } else alert(res.message);
+            } else toast(res.message, 'error');
         });
 
         document.getElementById('updatePasswordForm')?.addEventListener('submit', async (e) => {
@@ -395,9 +438,9 @@ const UIManager = {
             this.hideLoading();
             if (res.success) {
                 sessionPass = document.getElementById('updNewPass').value; // memory only
-                alert("Changed!");
+                toast("Changed!");
                 this.closeFSModal('updatePasswordModal');
-            } else alert(res.message);
+            } else toast(res.message, 'error');
         });
         
         // Logo Uploads
@@ -415,9 +458,9 @@ const UIManager = {
                 if (prev1) prev1.src = formatImageUrl(sessionLogo1);
                 const headerLogo = document.getElementById('headerLogo1');
                 if (headerLogo) headerLogo.src = formatImageUrl(sessionLogo1);
-                alert("Logo 1 updated!");
+                toast("Logo 1 updated!");
                 this.closeFSModal('uploadLogosModal');
-            } else alert("Error: " + res.message);
+            } else toast("Error: " + res.message);
         });
 
         document.getElementById('uploadLogo2Form')?.addEventListener('submit', async (e) => {
@@ -432,9 +475,9 @@ const UIManager = {
                 sessionLogo2 = res.fileUrl;
                 const prev2 = document.getElementById('logoPreview2');
                 if (prev2) prev2.src = formatImageUrl(sessionLogo2);
-                alert("Logo 2 updated!");
+                toast("Logo 2 updated!");
                 this.closeFSModal('uploadLogosModal');
-            } else alert("Error: " + res.message);
+            } else toast("Error: " + res.message);
         });
     }
 };
@@ -445,6 +488,7 @@ const UIManager = {
 
 UIManager.initAuth();
 UIManager.bindForms();
+UIManager.initKeyboard();
 
 // Expose globally for HTML onclick attributes
 window.showLoading = UIManager.showLoading.bind(UIManager);

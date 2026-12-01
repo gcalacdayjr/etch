@@ -1,0 +1,8 @@
+{
+  "name": "etch-tests",
+  "private": true,
+  "description": "Test-only dependencies (never deployed). run-tests.sh installs them on first run.",
+  "devDependencies": {
+    "jsdom": "^26.0.0"
+  }
+}

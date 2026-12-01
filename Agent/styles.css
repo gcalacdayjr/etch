@@ -66,3 +66,52 @@ input[type="number"] {
 @keyframes shine { 
     to { background-position-x: -200%; } 
 }
+
+/* ==========================================================
+   UI/UX BASICS (mobile app feel, accessibility)
+   ========================================================== */
+
+/* Loading placeholders: the markup uses .skeleton (it had no style, so loading looked blank) */
+.skeleton {
+    border-radius: 4px;
+    background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+    background-size: 200% 100%;
+    animation: 1.5s shine linear infinite;
+}
+
+/* Phone notch / home bar: keep headers and floating bars clear of them (insets are 0 on desktop) */
+#appView > header { padding-top: env(safe-area-inset-top, 0px); }
+#app-modals-container header.sticky,
+#ledgerModal > .sticky { padding-top: calc(0.75rem + env(safe-area-inset-top, 0px)); }
+#bottomNavContainer, #ledgerBottomNav { bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); }
+
+/* Keyboard users can always see where they are */
+button:focus-visible, [role="button"]:focus-visible, a:focus-visible,
+select:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex="-1"]:focus-visible {
+    outline: 2px solid #4f46e5 !important;
+    outline-offset: 2px;
+}
+[role="dialog"]:focus { outline: none; }
+
+/* Icon-only buttons: grow the tappable area to ~44px without changing how they look (see js/a11y.js) */
+.tap-expand:not(.absolute):not(.fixed):not(.sticky) { position: relative; }
+.tap-expand::after { content: ""; position: absolute; inset: -8px; }
+
+/* 16px text in fields on phones, otherwise iPhones zoom the page when a field is tapped */
+@media (max-width: 639px) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
+    select:not(.status-badge),
+    textarea { font-size: 16px !important; }
+}
+
+button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+/* Respect "reduce motion" in the device settings */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}

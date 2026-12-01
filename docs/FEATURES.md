@@ -46,3 +46,17 @@ Look up by heading: `grep -n "^## " docs/FEATURES.md`, then read only that secti
 
 ## Security: sessions, hashed passwords, access rules (November 2026)
 See "Login and session" above for the rules, tests and deploy steps. Summary: signed 7-day token, PBKDF2 hashes upgraded at login, default-deny router with per-action rules, Agents confined to their own projects and quotations, new secrets `SESSION_SECRET` and `FINANCE_API_KEY`.
+
+## UI feedback, accessibility and mobile basics (November 2026)
+- **What:** `Agent/js/feedback.js` (toasts, confirm and password dialogs), `Agent/js/a11y.js` (labels and touch areas), modal stack in `ui.js`, rules at the end of `Agent/styles.css`.
+- **Rules:**
+  - Use `toast(message, type?)`, `await confirmAction({...})` and `await askPassword({...})`. Never `alert()`, `confirm()` or `prompt()` (`run-tests.sh` fails if they come back). Messages are shown as text, never HTML.
+  - Toasts and dialogs use inline `position:fixed`, not Tailwind's `.fixed`, because the router closes every open `.fixed` window on navigation.
+  - To show a message after a reload (sign-out, expired session) use `Feedback.notifyAfterReload(text, type)`.
+  - Escape closes the top-most window by pressing its own close button, then returns focus to what opened it. Windows are announced as dialogs.
+  - Icon-only buttons get an `aria-label` (from `title`, or "Close") and a ~44px tap area automatically. Give every new icon-only button a `title`.
+  - Inputs are 16px on phones (no zoom-on-tap) and pinch zoom is allowed. Headers and floating bars respect the phone notch and home bar. Motion follows the device's reduce-motion setting.
+  - Empty lists say why they are empty and what to do next (dashboard, quotations).
+- **Also fixed:** loading placeholders (`.skeleton`) had no style and showed nothing.
+- **Tests:** `tools/tests/ui.test.mjs` (39 checks in jsdom: toasts, dialogs, focus trap, a11y labels, Escape, focus return). jsdom checks behaviour only, not how screens look: look at them on a phone.
+- **Deploy:** upload `Agent/` (cache `etch-system-v4`), hard-refresh twice. No Worker or database change.

@@ -89,7 +89,7 @@ async function openSOAPDFPreview(projectData) {
 
     } catch (error) {
         hideLoading();
-        alert("Error generating SOA: " + error.message);
+        toast("Error generating SOA: " + error.message);
     }
 }
 
@@ -119,7 +119,7 @@ async function downloadSOAPDF() {
     
     // Check if html2pdf is loaded, otherwise we cannot process the request
     if (typeof html2pdf === 'undefined') {
-        alert("PDF generator script not loaded. Please check your connection or reload.");
+        toast("PDF generator script not loaded. Please check your connection or reload.");
         return;
     }
 
@@ -144,7 +144,7 @@ async function downloadSOAPDF() {
     try {
         await html2pdf().set(opt).from(element).save();
     } catch (e) {
-        alert("Failed to generate PDF. Check console for details.");
+        toast("Failed to generate PDF. Check console for details.");
         console.error(e);
     }
     

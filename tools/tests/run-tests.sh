@@ -21,10 +21,22 @@ for s in $(grep -o "'/js/[^']*'" Agent/sw.js | tr -d "'"); do
 done
 grep -q "CACHE_NAME = 'etch-system-v[0-9]*'" Agent/sw.js || { echo "FAIL sw.js CACHE_NAME missing or malformed"; fail=1; }
 
+echo "== no native dialogs =="
+if grep -nE "\\b(alert|confirm|prompt)\\(" Agent/js/*.js | grep -v "Agent/js/feedback.js"; then
+  echo "FAIL native alert/confirm/prompt found: use toast(), confirmAction(), askPassword()"; fail=1
+fi
+
 echo "== unit =="
 node tools/tests/unit.test.mjs || fail=1
 echo "== auth + access rules =="
 node tools/tests/auth.test.mjs || fail=1
+
+echo "== UI behaviour (jsdom) =="
+if [ ! -d tools/tests/node_modules/jsdom ]; then
+  echo "installing test dependencies (jsdom) ..."
+  (cd tools/tests && npm install --no-audit --no-fund >/dev/null 2>&1) || { echo "FAIL could not install jsdom (needs internet once)"; fail=1; }
+fi
+if [ -d tools/tests/node_modules/jsdom ]; then node tools/tests/ui.test.mjs || fail=1; fi
 
 if [ $fail -eq 0 ]; then echo "ALL PASSED"; else echo "SOME TESTS FAILED"; fi
 exit $fail

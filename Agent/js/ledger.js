@@ -141,7 +141,7 @@ async function fetchAndRefreshLedger(projectName) {
 
         refreshLedgerCalculation();
     } else {
-        alert("Error loading ledger details.");
+        toast("Error loading ledger details.");
     }
 }
 
@@ -155,7 +155,7 @@ async function toggleTaxPreference() {
         refreshLedgerCalculation();
         if (typeof fetchAndRenderDashboard === 'function') fetchAndRenderDashboard();
     } else {
-        alert("Failed to save tax preference.");
+        toast("Failed to save tax preference.");
         document.getElementById('govDueCheck').checked = !isTaxable;
     }
 }
@@ -178,7 +178,7 @@ async function toggleProjectStatus(newStatus) {
         if (pIndex > -1) allProjects[pIndex].status = newStatus;
         if (typeof fetchAndRenderDashboard === 'function') fetchAndRenderDashboard();
     } else {
-        alert("Failed to update status.");
+        toast("Failed to update status.");
         sel.value = currentProject.status;
         sel.className = 'status-badge status-' + (currentProject.status || 'In Progress').replace(/\s+/g, '');
     }
@@ -211,7 +211,7 @@ async function confirmDeliveryStatus(e) {
         
         if (typeof fetchAndRenderDashboard === 'function') fetchAndRenderDashboard();
     } else {
-        alert("Error saving invoice details.");
+        toast("Error saving invoice details.");
     }
 }
 
@@ -245,7 +245,7 @@ async function handleLedgerThumbUpload(event) {
         if (pIndex > -1) allProjects[pIndex].thumbnail_url = res.thumbnailUrl;
         if (typeof fetchAndRenderDashboard === 'function') fetchAndRenderDashboard();
     } else {
-        alert("Failed: " + (res.message || ""));
+        toast("Failed: " + (res.message || ""));
     }
 }
 
@@ -470,7 +470,7 @@ async function loadSOA() {
         openFSModal('soaModal');
         closeAllMenus();
     } else {
-        alert("Error loading SOA: " + res.message);
+        toast("Error loading SOA: " + res.message);
     }
 }
 
@@ -711,7 +711,7 @@ document.getElementById('recordForm')?.addEventListener('submit', async (e) => {
         await fetchAndRefreshLedger(currentProject.name);
         if (typeof fetchAndRenderDashboard === 'function') fetchAndRenderDashboard();
     } else {
-        alert("Error: " + errorMsg);
+        toast("Error: " + errorMsg);
     }
 });
 

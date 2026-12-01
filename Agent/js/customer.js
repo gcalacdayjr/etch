@@ -86,7 +86,7 @@ const CustomerManager = {
             this._deleteLocal(name);
             return true;
         } else {
-            alert("Error: " + res.message);
+            toast("Error: " + res.message);
             return false;
         }
     },
@@ -279,7 +279,7 @@ const CustomerManager = {
         const tin = document.getElementById('custSaveTIN').value.trim();
         const address = document.getElementById('custSaveAddress').value.trim();
 
-        if (!name || !address) { alert("Name and address are required."); return; }
+        if (!name || !address) { toast("Name and address are required."); return; }
 
         showLoading("Saving...");
         const res = await apiCall('saveCustomer', { name, tin, address, userId: sessionId });
@@ -296,17 +296,23 @@ const CustomerManager = {
             closeFSModal('saveCustomerModal');
             this.renderManageList(document.getElementById('customerManageSearch')?.value || '');
         } else {
-            alert("Error: " + res.message);
+            toast("Error: " + res.message);
         }
     },
 
-    promptDeleteCustomer(id, name) {
-        if (!confirm(`Delete "${name}" from the customer database? This cannot be undone.`)) return;
-        const pass = prompt("Enter your password to confirm:");
-        if (!pass) return;
-        this.deleteFromDB(id, name, pass).then(ok => {
-            if (ok) this.renderManageList(document.getElementById('customerManageSearch')?.value || '');
+    async promptDeleteCustomer(id, name) {
+        const pass = await askPassword({
+            title: 'Delete customer',
+            message: `Delete "${name}" from the customer database? This cannot be undone. Enter your password to confirm.`,
+            confirmText: 'Delete',
+            danger: true
         });
+        if (!pass) return;
+        const ok = await this.deleteFromDB(id, name, pass);
+        if (ok) {
+            toast('Customer deleted.', 'success');
+            this.renderManageList(document.getElementById('customerManageSearch')?.value || '');
+        }
     },
 
     // ==========================================
