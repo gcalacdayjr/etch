@@ -83,7 +83,6 @@ input[type="number"] {
 #appView > header { padding-top: env(safe-area-inset-top, 0px); }
 #app-modals-container header.sticky,
 #ledgerModal > .sticky { padding-top: calc(0.75rem + env(safe-area-inset-top, 0px)); }
-#ledgerBottomNav { bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); }
 
 /* Keyboard users can always see where they are */
 button:focus-visible, [role="button"]:focus-visible, a:focus-visible,
@@ -211,3 +210,74 @@ html body .shadow-xl, html body .shadow-2xl { box-shadow: var(--shadow-lift); }
 
 /* Main action buttons in forms are thumb-sized */
 form button[type="submit"] { min-height: 48px; }
+
+/* ==========================================================
+   SCREEN FITS THE SCREEN + APP SHELL (batch 3)
+   ========================================================== */
+
+/* Never wider or taller than the visible screen. dvh = the height that excludes the phone browser's address bar. */
+html, body { max-width: 100%; overflow-x: hidden; }
+html body #appView { height: 100vh; height: 100dvh; max-height: 100dvh; }
+html body .min-h-screen { min-height: 100vh; min-height: 100dvh; }
+/* Room under the last item for the tab bar and the raised + button (replaces the fixed pb-40) */
+#appView > main > div { padding-bottom: calc(var(--dock-h) + env(safe-area-inset-bottom, 0px) + 3rem); }
+#ledgerModal .pb-28 { padding-bottom: calc(var(--dock-h) + env(safe-area-inset-bottom, 0px) + 3rem); }
+
+/* Tab bar: Home, Quotes, +, Statements, Profile */
+#dock-profile img { width: 24px; height: 24px; }
+.dock-tab { -webkit-user-select: none; user-select: none; }
+.profile-open .menu-link.bg-indigo-50 { background-color: transparent; color: #6b7280; font-weight: 600; }
+.profile-open #dock-profile { background-color: var(--brand-soft); color: var(--brand); font-weight: 700; }
+.profile-open #dock-profile img { border-color: var(--brand); }
+
+/* + button opens an action sheet */
+#fabMenu:not(.hidden) { animation: fabPop .18s ease-out; }
+@keyframes fabPop { from { opacity: 0; transform: translateY(12px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+/* Profile page: full screen, sits above the tab bar, clear of the notch */
+#accountMenu > header { padding-top: env(safe-area-inset-top, 0px); min-height: calc(56px + env(safe-area-inset-top, 0px)) !important; }
+.profile-row:active { background-color: #f3f4f6; }
+
+/* Windows that are really whole screens (long forms, data tables) go full screen on phones.
+   Same specificity as the bottom-sheet rule above, so they come after it. */
+@media (max-width: 639px) {
+    #app-modals-container > #newProjectModal.items-center.justify-center,
+    #app-modals-container > #updateProfileModal.items-center.justify-center,
+    #app-modals-container > #uploadLogosModal.items-center.justify-center,
+    #app-modals-container > #fixedCostListModal.items-center.justify-center,
+    #app-modals-container > #grossRevModal.items-center.justify-center,
+    #app-modals-container > #projExpModal.items-center.justify-center {
+        align-items: stretch; padding: 0; background: #f9fafb; backdrop-filter: none;
+    }
+    #app-modals-container > #newProjectModal.items-center.justify-center > div,
+    #app-modals-container > #updateProfileModal.items-center.justify-center > div,
+    #app-modals-container > #uploadLogosModal.items-center.justify-center > div,
+    #app-modals-container > #fixedCostListModal.items-center.justify-center > div,
+    #app-modals-container > #grossRevModal.items-center.justify-center > div,
+    #app-modals-container > #projExpModal.items-center.justify-center > div {
+        width: 100%; max-width: none; height: 100%; max-height: none !important;
+        border-radius: 0; display: flex; flex-direction: column; padding-bottom: 0; box-shadow: none;
+    }
+    #app-modals-container > #newProjectModal > div::before,
+    #app-modals-container > #updateProfileModal > div::before,
+    #app-modals-container > #uploadLogosModal > div::before,
+    #app-modals-container > #fixedCostListModal > div::before,
+    #app-modals-container > #grossRevModal > div::before,
+    #app-modals-container > #projExpModal > div::before { display: none; }
+    #app-modals-container > #newProjectModal > div > header,
+    #app-modals-container > #updateProfileModal > div > header,
+    #app-modals-container > #uploadLogosModal > div > header,
+    #app-modals-container > #fixedCostListModal > div > header,
+    #app-modals-container > #grossRevModal > div > header,
+    #app-modals-container > #projExpModal > div > header {
+        flex-shrink: 0; padding-top: calc(0.75rem + env(safe-area-inset-top, 0px)); min-height: calc(56px + env(safe-area-inset-top, 0px));
+    }
+    #app-modals-container > #newProjectModal > div > :nth-child(2),
+    #app-modals-container > #updateProfileModal > div > :nth-child(2),
+    #app-modals-container > #uploadLogosModal > div > :nth-child(2),
+    #app-modals-container > #fixedCostListModal > div > :nth-child(2),
+    #app-modals-container > #grossRevModal > div > :nth-child(2),
+    #app-modals-container > #projExpModal > div > :nth-child(2) {
+        flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+    }
+}

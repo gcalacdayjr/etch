@@ -93,7 +93,7 @@ Deploy order: D1 migration, then Worker, then site files, so a new page never ca
 | Agent screens | `js/dashboard.js`, `project.js`, `ledger.js`, `customer.js`, `quotation-form.js`, `quotation-history.js`, `quotation_pdf.js`, `soa_pdf.js` | dashboard, projects, ledger/SOA list, customers, quotations, PDFs |
 | Agent unused | `js/pwa.js` | legacy blob manifest/SW generator, not loaded |
 | Messenger bot | `ai-messenger-bot/src/index.js`, `modules/webhook`, `ai`, `messenger`, `state`, `wrangler.toml` | webhook, Gemini reply + pricing prompt, Send API, KV pause/history |
-| Tests | `tools/tests/run-tests.sh`, `unit.test.mjs`, `auth.test.mjs`, `ui.test.mjs` | syntax, file references, no native dialogs, helpers, mocked-Worker handlers, access rules, jsdom UI behaviour |
+| Tests | `tools/tests/run-tests.sh`, `unit.test.mjs`, `auth.test.mjs`, `ui.test.mjs`, `shell.test.mjs` | syntax, file references, shell ids, no native dialogs, helpers, mocked-Worker handlers, access rules, jsdom UI + shell behaviour |
 | Docs | `README.md`, `CLAUDE.md`, `docs/FEATURES.md`, `docs/STANDARDS.md`, `Agent/README.md` | working agreement, method, features, standards, Agent architecture |
 
 ## 7b. Where to look for a feature
@@ -130,6 +130,7 @@ Rule: the UI hides what a role cannot do, the backend refuses it. Every row here
 
 ## 8. Recent changes (newest last; details in docs/FEATURES.md)
 - 2026-11: hardening pass (escaping, UTC dates, network-first SW, SOA wiring, atomic batches, fixed costs superuser-only, D1 migration 001).
+- 2026-11: UI/UX batch 3: screen-fit (`100dvh`), new tab bar (Home, Quotes, +, Statements, Profile) with + action sheet, full-screen profile page, one summary header instead of four cards, Filters sheet, more full-screen windows on phones (cache `etch-system-v6`).
 - 2026-11: UI/UX batch 2: app-style look (light top bar, docked tab bar, hero cards, bottom sheets, design tokens in `styles.css`).
 - 2026-11: UI/UX batch 1 (toasts and dialogs instead of native alerts, Escape + focus handling, accessibility labels and tap areas, phone safe areas, empty states, loading placeholders fixed; cache `etch-system-v4`).
 - 2026-11: sessions + hashed passwords + default-deny access rules (needs `SESSION_SECRET` and `FINANCE_API_KEY` before deploy; cache `etch-system-v3`).

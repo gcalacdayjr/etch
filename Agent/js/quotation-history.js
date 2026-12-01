@@ -20,6 +20,14 @@ const QuotationHistoryManager = {
     },
 
     async load() {
+        // First load on a phone: compact list rows. The person can still switch to grid.
+        if (!this._viewChosen) {
+            this._viewChosen = true;
+            if (window.matchMedia && window.matchMedia('(max-width: 639px)').matches) {
+                this.state.viewMode = 'list';
+                this._syncViewToggle();
+            }
+        }
         document.getElementById('quotationCardsContainer').innerHTML = this._skeletonHTML();
         this._enforceDeletedTab();
 
@@ -55,8 +63,10 @@ const QuotationHistoryManager = {
         }
     },
 
-    setViewMode(mode) {
-        this.state.viewMode = mode;
+    _viewChosen: false,
+
+    _syncViewToggle() {
+        const mode = this.state.viewMode;
         const gridBtn = document.getElementById('viewToggleGrid');
         const listBtn = document.getElementById('viewToggleList');
         if (gridBtn && listBtn) {
@@ -67,6 +77,12 @@ const QuotationHistoryManager = {
             gridBtn.setAttribute('aria-pressed', String(mode === 'grid'));
             listBtn.setAttribute('aria-pressed', String(mode === 'list'));
         }
+    },
+
+    setViewMode(mode) {
+        this._viewChosen = true;
+        this.state.viewMode = mode;
+        this._syncViewToggle();
         this.render();
     },
 
@@ -76,11 +92,11 @@ const QuotationHistoryManager = {
         this._enforceDeletedTab();
 
         document.querySelectorAll('.tab-btn-quote').forEach(btn => {
-            btn.className = "tab-btn-quote flex-1 min-w-[70px] py-1.5 px-3 text-xs font-bold text-gray-500 rounded transition hover:bg-gray-200";
+            btn.className = "tab-btn-quote flex-1 min-w-[72px] py-2.5 px-3 text-xs font-bold text-gray-500 rounded-lg transition whitespace-nowrap hover:bg-white/60";
         });
         const activeTabEl = document.getElementById(`quote-btn-${status}`);
         if (activeTabEl) {
-            activeTabEl.className = "tab-btn-quote active flex-1 min-w-[70px] py-1.5 px-3 text-xs font-bold rounded transition bg-white text-indigo-600 shadow-sm";
+            activeTabEl.className = "tab-btn-quote active flex-1 min-w-[72px] py-2.5 px-3 text-xs font-bold rounded-lg transition whitespace-nowrap bg-white text-indigo-600 shadow-sm";
         }
 
         if (status === 'Deleted' && sessionRole === 'Superuser') {

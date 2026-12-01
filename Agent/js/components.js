@@ -411,6 +411,38 @@ const AppComponents = {
                 </div>
             </div>
 
+            <div id="dashFilterModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-[1001] flex items-center justify-center p-4">
+                <div class="bg-white rounded-xl shadow-2xl w-full max-w-sm overflow-hidden">
+                    <header class="bg-gray-50 border-b border-gray-200 px-4 py-3 flex items-center justify-between">
+                        <h2 class="text-base font-bold text-gray-900">Filters</h2>
+                        <button onclick="closeFSModal('dashFilterModal')" class="text-gray-400" aria-label="Close filters" title="Close"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
+                    </header>
+                    <div class="p-4 space-y-4">
+                        <div>
+                            <label for="dashCustomerFilter" class="block text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-1">Customer</label>
+                            <select id="dashCustomerFilter" class="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-lg text-sm text-gray-700 outline-none" onchange="renderDashboardUI()"><option value="">All Customers</option></select>
+                        </div>
+                        <div>
+                            <p class="block text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-1">Completion date</p>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div class="min-w-0">
+                                    <label for="dashStartDate" class="block text-xs text-gray-500 mb-1">From</label>
+                                    <input type="date" id="dashStartDate" class="w-full min-w-0 px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-lg text-sm font-semibold outline-none" onchange="renderDashboardUI()">
+                                </div>
+                                <div class="min-w-0">
+                                    <label for="dashEndDate" class="block text-xs text-gray-500 mb-1">To</label>
+                                    <input type="date" id="dashEndDate" class="w-full min-w-0 px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-lg text-sm font-semibold outline-none" onchange="renderDashboardUI()">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex gap-2 pt-1">
+                            <button type="button" onclick="clearDashFilters()" class="flex-1 border border-gray-300 text-gray-700 bg-white hover:bg-gray-50 font-bold rounded-lg text-sm transition" style="min-height: 44px;">Clear</button>
+                            <button type="button" onclick="closeFSModal('dashFilterModal')" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg text-sm transition shadow-sm" style="min-height: 44px;">Done</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <div id="updateProfileModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-[1001] flex items-center justify-center p-4">
                 <div class="bg-white rounded-xl shadow-2xl w-full max-w-sm overflow-hidden">
                     <header class="bg-gray-50 border-b border-gray-200 px-4 py-3 flex justify-between items-center">

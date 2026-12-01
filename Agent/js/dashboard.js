@@ -11,20 +11,27 @@ const DashboardManager = {
 
     _tabOrder: ['all', 'active', 'delivered', 'completed', 'taxable'],
 
-    setViewMode(mode) {
-        this.state.viewMode = mode;
+    _viewChosen: false,
+
+    // Show the right grid/list button as selected
+    _syncViewToggle() {
+        const mode = this.state.viewMode;
         const gridBtn = document.getElementById('projViewToggleGrid');
         const listBtn = document.getElementById('projViewToggleList');
-        
         if (gridBtn && listBtn) {
             const activeClass = 'p-1.5 rounded bg-white text-indigo-600 shadow-sm border border-gray-200 transition';
             const inactiveClass = 'p-1.5 rounded text-gray-400 hover:text-gray-600 transition';
-            
             gridBtn.className = mode === 'grid' ? activeClass : inactiveClass;
             listBtn.className = mode === 'list' ? activeClass : inactiveClass;
             gridBtn.setAttribute('aria-pressed', String(mode === 'grid'));
             listBtn.setAttribute('aria-pressed', String(mode === 'list'));
         }
+    },
+
+    setViewMode(mode) {
+        this._viewChosen = true; // the person picked one: never override it
+        this.state.viewMode = mode;
+        this._syncViewToggle();
         this.renderUI();
     },
 
@@ -36,7 +43,7 @@ const DashboardManager = {
         if (activeTab && !existingDelivered) {
             const deliveredBtn = document.createElement('button');
             deliveredBtn.id = 'dash-btn-delivered';
-            deliveredBtn.className = "tab-btn flex-1 min-w-[80px] py-1.5 px-3 text-xs font-bold text-gray-500 rounded transition hover:bg-gray-200";
+            deliveredBtn.className = "tab-btn flex-1 min-w-[72px] py-2.5 px-3 text-xs font-bold text-gray-500 rounded-lg transition whitespace-nowrap hover:bg-white/60";
             deliveredBtn.innerText = "Delivered";
             deliveredBtn.onclick = () => window.switchDashTab('delivered');
             
@@ -63,7 +70,7 @@ const DashboardManager = {
     switchTab(status) {
         // Target #dashboardView to ensure active states reset properly
         document.querySelectorAll('#dashboardView .tab-btn').forEach(btn => {
-            btn.className = "tab-btn flex-1 min-w-[80px] py-1.5 px-3 text-xs font-bold text-gray-500 rounded transition hover:bg-gray-200";
+            btn.className = "tab-btn flex-1 min-w-[72px] py-2.5 px-3 text-xs font-bold text-gray-500 rounded-lg transition whitespace-nowrap hover:bg-white/60";
         });
 
         const statusMap = { 'all': 'All', 'active': 'In Progress', 'completed': 'Completed', 'delivered': 'Delivered', 'taxable': 'Group B' };
@@ -71,7 +78,7 @@ const DashboardManager = {
 
         const activeBtn = document.getElementById(`dash-btn-${status}`);
         if (activeBtn) {
-            activeBtn.className = "tab-btn active flex-1 min-w-[80px] py-1.5 px-3 text-xs font-bold rounded transition bg-white text-indigo-600 shadow-sm";
+            activeBtn.className = "tab-btn active flex-1 min-w-[72px] py-2.5 px-3 text-xs font-bold rounded-lg transition whitespace-nowrap bg-white text-indigo-600 shadow-sm";
         }
         this.renderUI();
     },
@@ -128,6 +135,15 @@ const DashboardManager = {
     async fetchAndRender() {
         this._ensureDeliveredTabExists();
         this._ensureCustomerFilterExists();
+
+        // First load on a phone: compact list rows (fewer big cards). The person can still switch to grid.
+        if (!this._viewChosen) {
+            this._viewChosen = true;
+            if (window.matchMedia && window.matchMedia('(max-width: 639px)').matches) {
+                this.state.viewMode = 'list';
+                this._syncViewToggle();
+            }
+        }
         
         const container = document.getElementById('dashProjectsContainer');
         if (!container) return;
@@ -189,6 +205,16 @@ const DashboardManager = {
         const sDate = startInput ? startInput.value : '';
         const eDate = endInput ? endInput.value : '';
         const selectedCustomerId = custFilter ? custFilter.value : '';
+
+        // Filters button shows how many filters are on
+        const filterCount = (sDate || eDate ? 1 : 0) + (selectedCustomerId ? 1 : 0);
+        const badge = document.getElementById('dashFilterBadge');
+        if (badge) { badge.innerText = String(filterCount); badge.classList.toggle('hidden', filterCount === 0); }
+        const filterBtn = document.getElementById('dashFilterBtn');
+        if (filterBtn) {
+            filterBtn.classList.toggle('border-indigo-300', filterCount > 0);
+            filterBtn.classList.toggle('text-indigo-700', filterCount > 0);
+        }
         
         let filteredProj = window.allProjects || [];
         let activeFC = window.globalFixedCosts || [];
@@ -225,6 +251,8 @@ const DashboardManager = {
         }
 
         filteredProj.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+        const countEl = document.getElementById('dashCount');
+        if (countEl) countEl.innerText = filteredProj.length + (filteredProj.length === 1 ? ' project' : ' projects');
         const container = document.getElementById('dashProjectsContainer');
         
         if (!container) return; // Fail safe

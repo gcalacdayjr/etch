@@ -55,7 +55,11 @@ const UIManager = {
             if (e.key !== 'Escape' || e.defaultPrevented) return;
             if (window.Feedback && Feedback.isDialogOpen()) return; // the dialog handles its own Escape
             const id = this._topOpenModalId();
-            if (!id) return;
+            if (!id) {
+                if (this._isFabOpen()) { e.preventDefault(); this._closeFab(); }
+                else if (this._isAccountOpen()) { e.preventDefault(); this.closeAllMenus(); }
+                return;
+            }
             e.preventDefault();
             const closer = document.getElementById(id).querySelector(`[onclick*="closeFSModal('${id}')"]`);
             if (closer) closer.click(); else this.closeFSModal(id);
@@ -95,20 +99,27 @@ const UIManager = {
         }
     },
 
+    // The profile is a full-screen page that slides up above the tab bar (not a side drawer).
+    _isAccountOpen() {
+        const menu = document.getElementById('accountMenu');
+        return !!menu && !menu.classList.contains('translate-y-full');
+    },
+
     toggleAccountMenu() {
         const menu = document.getElementById('accountMenu');
-        const backdrop = document.getElementById('menuBackdrop');
-        if (!menu || !backdrop) return;
+        if (!menu) return;
 
-        if (menu.classList.contains('translate-x-full')) {
+        if (this._isAccountOpen()) {
             this.closeAllMenus();
-            this._refreshAccountDrawer();
-            menu.classList.remove('translate-x-full');
-            backdrop.classList.remove('hidden');
-            document.body.style.overflow = 'hidden';
-        } else {
-            this.closeAllMenus();
+            return;
         }
+        this.closeAllMenus();
+        this._refreshAccountDrawer();
+        menu.classList.remove('translate-y-full');
+        menu.removeAttribute('inert');
+        menu.setAttribute('aria-hidden', 'false');
+        document.getElementById('bottomNavContainer')?.classList.add('profile-open');
+        try { menu.focus({ preventScroll: true }); } catch (e) {}
     },
 
     _refreshAccountDrawer() {
@@ -126,8 +137,15 @@ const UIManager = {
             ? formatImageUrl(sessionAvatarUrl)
             : this._generateAvatarUrl(sessionDisplayName || sessionName);
             
-        document.getElementById('menuAvatar').src = avatarSrc;
-        document.getElementById('headerAvatar').src = avatarSrc;
+        this._setAvatars(avatarSrc);
+    },
+
+    // One place that keeps every copy of the user's photo in step (profile page, header, tab bar)
+    _setAvatars(src) {
+        ['menuAvatar', 'headerAvatar', 'dockAvatar'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.src = src;
+        });
     },
 
     _generateAvatarUrl(name) {
@@ -136,24 +154,45 @@ const UIManager = {
 
     closeAllMenus() {
         document.getElementById('navMenu')?.classList.add('-translate-x-full');
-        document.getElementById('accountMenu')?.classList.add('translate-x-full');
+        const account = document.getElementById('accountMenu');
+        if (account) {
+            account.classList.add('translate-y-full');
+            account.setAttribute('inert', '');
+            account.setAttribute('aria-hidden', 'true');
+        }
+        document.getElementById('bottomNavContainer')?.classList.remove('profile-open');
         document.getElementById('menuBackdrop')?.classList.add('hidden');
+        this._closeFab();
         document.body.style.overflow = '';
     },
 
     // ==========================================
     // FAB
     // ==========================================
+    _isFabOpen() {
+        const fabMenu = document.getElementById('fabMenu');
+        return !!fabMenu && !fabMenu.classList.contains('hidden');
+    },
+
+    _closeFab() {
+        if (!this._isFabOpen()) return;
+        this.toggleFAB();
+    },
+
+    // The + button opens an action sheet above the tab bar, with a dimmed screen behind it.
     toggleFAB() {
         const fabMenu = document.getElementById('fabMenu');
         const fabIcon = document.getElementById('fabIcon');
-        if (fabMenu) {
-            fabMenu.classList.toggle('hidden');
-            fabMenu.classList.toggle('flex');
-        }
-        if (fabIcon) {
-            fabIcon.classList.toggle('rotate-45');
-        }
+        const fabBtn = document.getElementById('fabBtn');
+        const scrim = document.getElementById('fabScrim');
+        if (!fabMenu) return;
+
+        fabMenu.classList.toggle('hidden');
+        fabMenu.classList.toggle('flex');
+        const open = !fabMenu.classList.contains('hidden');
+        scrim?.classList.toggle('hidden', !open);
+        fabIcon?.classList.toggle('rotate-45', open);
+        fabBtn?.setAttribute('aria-expanded', String(open));
     },
 
     // ==========================================
@@ -278,9 +317,8 @@ const UIManager = {
                 ? formatImageUrl(sessionAvatarUrl)
                 : this._generateAvatarUrl(sessionDisplayName);
             
-            const hdrAvatar = document.getElementById('headerAvatar');
             const dspName = document.getElementById('displayUserName');
-            if (hdrAvatar) hdrAvatar.src = avatarSrc;
+            this._setAvatars(avatarSrc);
             if (dspName) dspName.innerText = sessionDisplayName.split(' ')[0];
 
             if (res.agents && typeof populateAgentDropdowns === 'function') {
@@ -395,8 +433,7 @@ const UIManager = {
             if (res.success) {
                 sessionAvatarUrl = res.avatarUrl;
                 const newSrc = formatImageUrl(sessionAvatarUrl);
-                document.getElementById('headerAvatar').src = newSrc;
-                document.getElementById('menuAvatar').src   = newSrc;
+                this._setAvatars(newSrc);
                 toast("Avatar updated!");
                 this.closeFSModal('uploadAvatarModal');
             } else toast("Error: " + res.message);
@@ -491,6 +528,7 @@ UIManager.bindForms();
 UIManager.initKeyboard();
 
 // Expose globally for HTML onclick attributes
+window.UIManager = UIManager;
 window.showLoading = UIManager.showLoading.bind(UIManager);
 window.hideLoading = UIManager.hideLoading.bind(UIManager);
 window.openFSModal = UIManager.openFSModal.bind(UIManager);

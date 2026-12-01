@@ -66,6 +66,23 @@ See "Login and session" above for the rules, tests and deploy steps. Summary: si
 - **Look:** design tokens in `:root` (colours, radii, shadows); light frosted top bar with the title and avatar; docked bottom tab bar with icon + label and a raised + button; Net Income (admin) and My Gross Share (agent) as gradient hero cards, Net Income first on phones; rounder cards and softer shadows everywhere; press feedback on everything tappable; screens fade in on tab change.
 - **Windows:** full-screen forms (new/edit quotation, SOA, customers, record form) slide up; small pop-up forms become bottom sheets with a grab handle on phones and stay centred cards on larger screens. The photo viewer (`#imageModal`) is excluded from the sheet rules.
 - **Rules:** keep the element ids the scripts use (`run-tests.sh` checks them). Style through the tokens and the `html body ...` selectors in `styles.css`, not one-off inline styles. The status bar style is `default` and theme colour is white to match the light header: do not go back to `black-translucent` without a dark header (white status text on white is unreadable).
-- **Not done:** dark mode, pull-to-refresh, the ledger's own floating nav (`#ledgerBottomNav`) still uses the old pill style.
+- **Not done:** dark mode, pull-to-refresh.
 - **Tests:** no screenshot test exists. `run-tests.sh` checks the shell ids and the UI behaviour tests still pass; the look itself needs a person to check on a phone.
 - **Deploy:** upload `Agent/` (cache `etch-system-v5`), hard-refresh twice.
+
+## App shell, profile page and fewer cards (November 2026)
+- **What:** `Agent/index.html` (tab bar, profile page, summary header, toolbar, ledger summary), `Agent/js/components.js` (filter sheet), `Agent/js/ui.js` (profile page, + sheet), `Agent/js/dashboard.js`, `Agent/js/quotation-history.js`, end of `Agent/styles.css`.
+- **Fits the screen:** the app is exactly one screen tall (`100dvh`, which excludes the phone browser's address bar) and never wider than the screen. Only the lists scroll, with room under the last item for the tab bar. Tab strips scroll sideways inside themselves; money values truncate instead of pushing the layout.
+- **Tab bar:** Home, Quotes, raised +, Statements, Profile (shows the user's photo). Home and Quotes also close the profile page and the + sheet, because tapping the tab you are already on does not change the route. The ledger sheet has the same docked style (Prev, +, Next, with the project counter above it).
+- **+ button:** opens an action sheet above the bar (New Quotation, New Project, each with a one-line description) with a dimmed screen behind it. Escape or tapping the screen closes it.
+- **Profile:** a full-screen page that slides up above the tab bar (`#accountMenu`), replacing the right-hand drawer. It holds the photo, name, settings rows and Sign Out. While open it is `inert` and `aria-hidden` is set so it cannot be tabbed into when closed. Statements stays a tab and also opens the full-screen statement window.
+- **Fewer cards:**
+  - The four dashboard number cards are one summary header: Net Income large, with Revenue, Expenses and Fixed costs as tappable chips that open their breakdowns.
+  - The tab strip is no longer inside a card.
+  - The date range and customer filters moved into a Filters sheet (the Filters button shows how many are on, with a project count beside it).
+  - The ledger's thumbnail/status card and net-profit card are one summary card, and the cash view's two cards are one.
+  - On phones the project and quotation lists start in compact list view; the person's own choice is always kept (`_viewChosen`).
+- **Full-screen windows on phones:** new project, update profile, manage logos, fixed-cost list, gross revenue breakdown, expenses breakdown (plus the ones that already were: new/edit quotation, statements, customers, record form). Short forms stay bottom sheets. Larger screens keep centred cards. To make another window full screen on phones, add its id to the list at the end of `styles.css`.
+- **Rules:** the ids in `index.html` and `components.js` that scripts use are checked by `run-tests.sh` (add new ones there). Keep Escape working for every layer: dialog, window, + sheet, profile page.
+- **Tests:** `tools/tests/shell.test.mjs` (28 checks: profile page, + sheet, photo sync, filter badge and count, default view, empty state). Looks still need a person on a phone.
+- **Deploy:** upload `Agent/` (cache `etch-system-v6`), hard-refresh twice. No Worker or database change.
