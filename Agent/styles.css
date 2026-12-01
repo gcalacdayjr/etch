@@ -83,7 +83,7 @@ input[type="number"] {
 #appView > header { padding-top: env(safe-area-inset-top, 0px); }
 #app-modals-container header.sticky,
 #ledgerModal > .sticky { padding-top: calc(0.75rem + env(safe-area-inset-top, 0px)); }
-#bottomNavContainer, #ledgerBottomNav { bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); }
+#ledgerBottomNav { bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); }
 
 /* Keyboard users can always see where they are */
 button:focus-visible, [role="button"]:focus-visible, a:focus-visible,
@@ -115,3 +115,99 @@ button:disabled { opacity: 0.6; cursor: not-allowed; }
         scroll-behavior: auto !important;
     }
 }
+
+/* ==========================================================
+   APP-STYLE LOOK (modern mobile app)
+   Design tokens first; everything below reads from them.
+   `html body ...` selectors beat Tailwind's runtime-injected utility classes.
+   ========================================================== */
+:root {
+    --brand: #4f46e5;
+    --brand-soft: #eef2ff;
+    --page-bg: #f4f5f9;
+    --ink: #111827;
+    --hairline: rgba(17, 24, 39, 0.08);
+    --radius-card: 1rem;
+    --radius-control: 0.75rem;
+    --radius-sheet: 1.5rem;
+    --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.04), 0 2px 8px rgba(16, 24, 40, 0.06);
+    --shadow-lift: 0 8px 24px rgba(16, 24, 40, 0.12);
+    --dock-h: 64px;
+}
+
+html { -webkit-text-size-adjust: 100%; }
+html body {
+    background-color: var(--page-bg);
+    font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+}
+html body #appView > main { background-color: var(--page-bg); overscroll-behavior-y: contain; }
+
+/* Instant taps, no double-tap-zoom delay */
+button, a, input, select, [role="button"], .cursor-pointer { touch-action: manipulation; }
+
+/* Softer, rounder surfaces */
+html body .rounded-xl { border-radius: var(--radius-card); }
+html body .rounded-lg { border-radius: var(--radius-control); }
+html body .shadow-sm { box-shadow: var(--shadow-card); }
+html body .shadow-md { box-shadow: var(--shadow-card); }
+html body .shadow-xl, html body .shadow-2xl { box-shadow: var(--shadow-lift); }
+
+/* Press feedback: things that can be tapped respond to the finger */
+.cursor-pointer, button:not(:disabled), [role="button"] { transition: transform .12s ease, background-color .15s ease, box-shadow .15s ease; }
+.cursor-pointer:active, button:not(:disabled):active, [role="button"]:active { transform: scale(0.97); }
+#fabBtn:active { transform: scale(0.92); }
+
+/* Top bar: light and frosted, like a native app */
+.app-topbar { box-shadow: 0 1px 0 var(--hairline); }
+
+/* Bottom tab bar: docked, with the + button raised in the middle */
+.dock-nav { height: calc(var(--dock-h) + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); }
+#fabMenu { margin-bottom: calc(40px + env(safe-area-inset-bottom, 0px)); }
+#fabMenu > button { border-radius: 1rem; min-height: 48px; }
+.menu-link { -webkit-user-select: none; user-select: none; }
+.menu-link.bg-indigo-50 { background-color: var(--brand-soft); color: var(--brand); }
+
+/* Big number cards */
+.hero-card { position: relative; overflow: hidden; }
+.hero-card::after {
+    content: ""; position: absolute; right: -28px; top: -28px; width: 110px; height: 110px;
+    border-radius: 9999px; background: rgba(255, 255, 255, 0.12); pointer-events: none;
+}
+
+/* Windows slide up like native screens */
+@keyframes sheetUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes fadeScaleIn { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+#newQuotationModal, #editQuotationModal, #soaModal, #manageCustomersModal, #recordModal {
+    animation: sheetUp .3s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* Small pop-up forms become bottom sheets on phones, centred cards on larger screens */
+#app-modals-container > .items-center.justify-center:not(#imageModal) > div { animation: fadeScaleIn .18s ease-out; }
+@media (max-width: 639px) {
+    #app-modals-container > .items-center.justify-center:not(#imageModal) { align-items: flex-end; padding: 0; }
+    #app-modals-container > .items-center.justify-center:not(#imageModal) > div {
+        max-width: 100%; width: 100%;
+        border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+        animation: sheetUp .3s cubic-bezier(0.32, 0.72, 0, 1);
+        position: relative;
+    }
+    #app-modals-container > .items-center.justify-center:not(#imageModal) > div::before {
+        content: ""; position: absolute; top: 6px; left: 50%; transform: translateX(-50%);
+        width: 36px; height: 4px; border-radius: 9999px; background: rgba(17, 24, 39, 0.18); z-index: 1;
+    }
+    #app-modals-container > .items-center.justify-center:not(#imageModal) > div > header { padding-top: 1rem; }
+}
+
+/* Screens fade in when you switch tabs */
+#dashboardView.block, #quotationsView.block { animation: fadeIn .22s ease-out; }
+
+/* Sign-in card */
+#loginView > div, #changePassView > div { border-radius: var(--radius-sheet); box-shadow: var(--shadow-lift); }
+#loginView input, #changePassView input { min-height: 48px; }
+#loginView button[type="submit"], #changePassView button[type="submit"] { min-height: 48px; border-radius: var(--radius-control); }
+
+/* Main action buttons in forms are thumb-sized */
+form button[type="submit"] { min-height: 48px; }

@@ -60,3 +60,12 @@ See "Login and session" above for the rules, tests and deploy steps. Summary: si
 - **Also fixed:** loading placeholders (`.skeleton`) had no style and showed nothing.
 - **Tests:** `tools/tests/ui.test.mjs` (39 checks in jsdom: toasts, dialogs, focus trap, a11y labels, Escape, focus return). jsdom checks behaviour only, not how screens look: look at them on a phone.
 - **Deploy:** upload `Agent/` (cache `etch-system-v4`), hard-refresh twice. No Worker or database change.
+
+## App-style look and feel (November 2026)
+- **What:** the design layer at the end of `Agent/styles.css` plus markup changes in `Agent/index.html` (top bar, hero cards, docked tab bar).
+- **Look:** design tokens in `:root` (colours, radii, shadows); light frosted top bar with the title and avatar; docked bottom tab bar with icon + label and a raised + button; Net Income (admin) and My Gross Share (agent) as gradient hero cards, Net Income first on phones; rounder cards and softer shadows everywhere; press feedback on everything tappable; screens fade in on tab change.
+- **Windows:** full-screen forms (new/edit quotation, SOA, customers, record form) slide up; small pop-up forms become bottom sheets with a grab handle on phones and stay centred cards on larger screens. The photo viewer (`#imageModal`) is excluded from the sheet rules.
+- **Rules:** keep the element ids the scripts use (`run-tests.sh` checks them). Style through the tokens and the `html body ...` selectors in `styles.css`, not one-off inline styles. The status bar style is `default` and theme colour is white to match the light header: do not go back to `black-translucent` without a dark header (white status text on white is unreadable).
+- **Not done:** dark mode, pull-to-refresh, the ledger's own floating nav (`#ledgerBottomNav`) still uses the old pill style.
+- **Tests:** no screenshot test exists. `run-tests.sh` checks the shell ids and the UI behaviour tests still pass; the look itself needs a person to check on a phone.
+- **Deploy:** upload `Agent/` (cache `etch-system-v5`), hard-refresh twice.

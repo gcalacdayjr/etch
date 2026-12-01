@@ -5,11 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     
     <title>Etch System</title>
-    <meta name="theme-color" content="#4338ca">
+    <meta name="theme-color" content="#ffffff">
     <meta name="description" content="Etch Signage Project and Ledger Management System">
     
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Etch">
     <link rel="apple-touch-icon" href="https://www.etchsignage.com/icon-192x192.png">
     <link rel="icon" href="https://www.etchsignage.com/favicon.ico" type="image/x-icon">
@@ -56,15 +56,15 @@
 
     <div id="appView" class="hidden flex flex-col h-screen w-full relative">
 
-        <header class="bg-indigo-700 text-white shadow-md z-40 sticky top-0">
+        <header class="app-topbar bg-white/85 backdrop-blur-xl text-gray-900 border-b border-gray-200/70 z-40 sticky top-0">
             <div class="flex justify-between items-center px-4 h-14 w-full">
-                <div class="flex items-center gap-3">
-                    <img id="headerLogo1" src="" class="h-7 w-7 object-cover rounded-full border border-white/30" alt="Logo">
-                    <h1 class="font-black text-base tracking-tight" id="appTitle">Dashboard</h1>
+                <div class="flex items-center gap-3 min-w-0">
+                    <img id="headerLogo1" src="" class="h-8 w-8 object-cover rounded-full border border-gray-200 bg-white" alt="Logo">
+                    <h1 class="font-extrabold text-lg tracking-tight truncate" id="appTitle">Dashboard</h1>
                 </div>
-                <button onclick="toggleAccountMenu()" class="flex items-center gap-2 hover:bg-indigo-600 px-2 py-1 rounded-lg transition focus:outline-none">
-                    <span id="displayUserName" class="font-bold text-sm">User</span>
-                    <img id="headerAvatar" src="" class="w-8 h-8 rounded-full border border-indigo-400 object-cover bg-white">
+                <button onclick="toggleAccountMenu()" class="flex items-center gap-2 hover:bg-gray-100 pl-3 pr-1 py-1 rounded-full transition focus:outline-none" aria-label="Open account menu">
+                    <span id="displayUserName" class="font-bold text-sm text-gray-700 max-w-[7rem] truncate">User</span>
+                    <img id="headerAvatar" src="" class="w-9 h-9 rounded-full border border-gray-200 object-cover bg-white" alt="">
                 </button>
             </div>
         </header>
@@ -148,15 +148,15 @@
                                 <div class="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition"><svg class="w-4 h-4 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg></div>
                                 <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1 group-hover:text-orange-500 transition">Fixed Costs</p><h2 id="dashFixedCosts" class="text-xl sm:text-2xl font-black text-orange-600 truncate">₱0.00</h2>
                             </div>
-                            <div class="bg-indigo-50 p-4 rounded-xl shadow-sm border border-indigo-200 text-center"><p class="text-[10px] font-bold text-indigo-400 uppercase tracking-widest mb-1">Net Income</p><h2 id="dashNetIncome" class="text-xl sm:text-2xl font-black text-indigo-700 truncate">₱0.00</h2></div>
+                            <div class="hero-card order-first col-span-2 lg:order-none lg:col-span-1 bg-gradient-to-br from-indigo-600 to-violet-600 p-4 rounded-2xl shadow-lg text-left text-white"><p class="text-[11px] font-bold text-indigo-100 uppercase tracking-widest mb-1">Net Income</p><h2 id="dashNetIncome" class="text-3xl sm:text-2xl font-black truncate">₱0.00</h2></div>
                         </div>
                     </div>
 
                     <div id="agentDashboard" class="hidden">
-                        <div class="grid grid-cols-1 gap-3 mb-6 max-w-xs">
-                            <div class="bg-emerald-50 p-4 rounded-xl shadow-sm border border-emerald-200 text-center">
-                                <p class="text-[10px] font-bold text-emerald-600 uppercase tracking-widest mb-1">My Gross Share</p>
-                                <h2 id="agentGrossShare" class="text-2xl sm:text-3xl font-black text-emerald-700 truncate">₱0.00</h2>
+                        <div class="grid grid-cols-1 gap-3 mb-6 sm:max-w-xs">
+                            <div class="hero-card bg-gradient-to-br from-emerald-600 to-teal-700 p-4 rounded-2xl shadow-lg text-left text-white">
+                                <p class="text-[11px] font-bold text-emerald-50 uppercase tracking-widest mb-1">My Gross Share</p>
+                                <h2 id="agentGrossShare" class="text-3xl font-black truncate">₱0.00</h2>
                             </div>
                         </div>
                     </div>
@@ -213,9 +213,9 @@
             </div>
         </main>
 
-        <div id="bottomNavContainer" class="fixed bottom-4 left-1/2 transform -translate-x-1/2 z-50 flex flex-col items-center w-full max-w-md px-4 pointer-events-none">
+        <div id="bottomNavContainer" class="fixed bottom-0 left-1/2 transform -translate-x-1/2 z-50 flex flex-col items-center w-full max-w-md pointer-events-none">
             
-            <div id="fabMenu" class="hidden flex-col gap-2 items-center transition-opacity pointer-events-auto w-full px-5" style="margin-bottom: calc(22px + 4px);">
+            <div id="fabMenu" class="hidden flex-col gap-2 items-center transition-opacity pointer-events-auto w-full px-5">
                 <button onclick="openNewQuotationModal(); toggleFAB();" class="w-full justify-center bg-white text-indigo-700 shadow-xl border border-gray-100 px-4 py-2.5 rounded-xl font-bold flex items-center gap-2 hover:bg-indigo-50 text-xs transition-colors">
                     <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
                     New Quotation
@@ -226,24 +226,24 @@
                 </button>
             </div>
 
-            <div class="relative flex items-center justify-between bg-white/95 backdrop-blur-xl px-2.5 rounded-[2.5rem] shadow-[0_8px_30px_rgb(0,0,0,0.12)] border border-gray-200 pointer-events-auto w-full" style="height: 48px;">
+            <nav class="dock-nav relative flex items-center justify-between bg-white/90 backdrop-blur-xl px-4 rounded-t-[1.75rem] border-t border-x border-gray-200/80 shadow-[0_-6px_24px_rgba(16,24,40,0.08)] pointer-events-auto w-full" aria-label="Main">
                 
-                <button onclick="navigateTo('/quotations')" id="menu-quotations" class="menu-link flex-1 flex justify-center items-center gap-1.5 px-3 rounded-full text-xs font-semibold transition-all duration-300 text-gray-500 hover:bg-gray-100 h-9">
-                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+                <button onclick="navigateTo('/quotations')" id="menu-quotations" class="menu-link flex-1 flex flex-col justify-center items-center gap-0.5 rounded-2xl text-[11px] font-semibold transition-all duration-200 text-gray-500 hover:bg-gray-100 h-14">
+                    <svg class="w-6 h-6 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
                     <span class="truncate">Quotations</span>
                 </button>
 
-                <div class="shrink-0 mx-2 relative z-10 pointer-events-none" style="height: 80px; display: flex; align-items: center;">
-                    <button onclick="toggleFAB()" id="fabBtn" aria-label="Create new" title="Create new" class="bg-white hover:bg-gray-50 text-indigo-600 rounded-full shadow-[0_4px_20px_rgb(0,0,0,0.15)] border border-gray-200 transform transition-transform focus:outline-none pointer-events-auto" style="width: 64px; height: 64px; display: flex; align-items: center; justify-content: center; margin-bottom: 22px;">
+                <div class="shrink-0 mx-3 relative pointer-events-none" style="width: 64px; height: 56px;">
+                    <button onclick="toggleFAB()" id="fabBtn" aria-label="Create new" title="Create new" class="fab-btn bg-indigo-600 hover:bg-indigo-700 text-white rounded-full shadow-[0_8px_24px_rgba(79,70,229,0.45)] border-4 border-white transform transition-transform focus:outline-none pointer-events-auto" style="position:absolute; left:0; top:-26px; width: 64px; height: 64px; display: flex; align-items: center; justify-content: center;">
                         <svg id="fabIcon" class="w-7 h-7 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path></svg>
                     </button>
                 </div>
 
-                <button onclick="navigateTo('/dashboard')" id="menu-dashboard" class="menu-link active-link bg-indigo-50 text-indigo-700 flex-1 flex justify-center items-center gap-1.5 px-3 rounded-full text-xs font-bold transition-all duration-300 h-9">
-                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
+                <button onclick="navigateTo('/dashboard')" id="menu-dashboard" class="menu-link active-link bg-indigo-50 text-indigo-700 flex-1 flex flex-col justify-center items-center gap-0.5 rounded-2xl text-[11px] font-bold transition-all duration-200 h-14">
+                    <svg class="w-6 h-6 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
                     <span class="truncate">Dashboard</span>
                 </button>
-            </div>
+            </nav>
         </div>
     </div>
 
