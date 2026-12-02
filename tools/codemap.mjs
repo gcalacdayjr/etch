@@ -38,8 +38,10 @@ function symbols(file, text) {
   L.forEach((l, i) => {
     let m;
     if ((m = l.match(/^(?:export )?(?:async )?function ([A-Za-z_$][\w$]*)\(/))) { add(`${m[1]}()`, i); return; }
+    if ((m = l.match(/^window\.([A-Za-z_$][\w$]*) = (?:async )?function/))) { add(`${m[1]}()`, i); return; }
     if ((m = l.match(/^(?:const|let|var) ([A-Za-z_$][\w$]*) = (\{|\(|async)/)) && /^[A-Z]/.test(m[1]) && m[2] === '{') { owner = m[1]; add(`${m[1]} {}`, i); return; }
-    if (/^};?$/.test(l)) owner = null;
+    if ((m = l.match(/^Object\.assign\((?:window\.)?([A-Z][\w$]*),\s*\{$/))) { owner = m[1]; add(`${m[1]} += {}`, i); return; }
+    if (/^(\};?|\}\);)$/.test(l)) owner = null;
     if (owner && (m = l.match(/^    (?:async )?([A-Za-z_$][\w$]*)\(.*\) \{$/)) && !/^(if|for|while|switch|catch)$/.test(m[1])) add(`${owner}.${m[1]}()`, i);
     if (file.endsWith('.css') && (m = l.match(/^\/\* ={3,}$/))) { const nx = (L[i + 1] || '').replace(/^\s*|\s*$/g, ''); if (nx && !/^=+/.test(nx)) add(`/* ${nx.replace(/\*\/$/, '').trim()} */`, i); }
     if (file.includes('/modals/') && (m = l.match(/^\s*<div id="([^"]+)"/)) && /^(\s{12}|)<div id/.test(l) && (l.match(/^\s*/)[0].length <= 12)) add(`#${m[1]}`, i);
@@ -72,6 +74,17 @@ const groups = [
   ['Tests and tools', [...list('tools/tests', /\.(mjs|sh)$/), 'tools/codemap.mjs'].filter(exists)],
   ['Docs', ['CLAUDE.md', 'README.md', 'Agent/README.md', ...list('docs', /\.md$/).filter(f => f !== 'docs/CODEMAP.md')].filter(exists)],
 ];
+
+if (process.argv.includes('--json')) {
+  const all = [];
+  for (const [, files] of groups) for (const f of files) {
+    if (!/\.(js|mjs|css|sql|gs)$/.test(f) || /^tools\//.test(f)) continue;
+    const t = read(f);
+    for (const sy of symbols(f, t)) all.push({ file: f, name: sy.name, start: sy.line, end: sy.end });
+  }
+  console.log(JSON.stringify(all));
+  process.exit(0);
+}
 
 let md = `# Code map
 

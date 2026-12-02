@@ -36,6 +36,9 @@ check_size Agent/worker/URL_API.js 50000   # temporary allowance: split pending 
 echo "== code map up to date =="
 node tools/codemap.mjs --check || fail=1
 
+echo "== one-function reader works =="
+node tools/fn.mjs DashboardManager.switchTab | grep -q "switchTab(status)" || { echo "FAIL tools/fn.mjs could not print DashboardManager.switchTab"; fail=1; }
+
 echo "== no native dialogs =="
 if grep -nE "\\b(alert|confirm|prompt)\\(" Agent/js/*.js | grep -v "Agent/js/feedback.js"; then
   echo "FAIL native alert/confirm/prompt found: use toast(), confirmAction(), askPassword()"; fail=1

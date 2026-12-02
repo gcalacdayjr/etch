@@ -158,7 +158,8 @@ Never open a whole file just to change one function. `~tok` is roughly bytes / 4
 - `UIManager.closeAllMenus()` L156-172
 - `UIManager._isFabOpen()` L173-177
 - `UIManager._closeFab()` L178-183
-- `UIManager.toggleFAB()` L184-223
+- `UIManager.toggleFAB()` L184-217
+- `navTo()` L218-223
 
 </details>
 
@@ -209,6 +210,26 @@ Never open a whole file just to change one function. `~tok` is roughly bytes / 4
 - `DashboardManager._renderAdminView()` L287-304
 - `DashboardManager._renderAgentView()` L305-331
 - `DashboardManager.initSwipeGesture()` L332-365
+
+</details>
+
+<details><summary><code>Agent/js/dashboard-cards.js</code></summary>
+
+- `DashboardManager += {}` L7
+- `DashboardManager._processProjectData()` L8-42
+- `DashboardManager._renderProjectGridView()` L43-47
+- `DashboardManager._renderProjectListView()` L48-52
+- `DashboardManager._buildCardHTML()` L53-138
+- `DashboardManager.openEditCustomerModal()` L139-158
+- `DashboardManager.saveProjectCustomer()` L159-180
+
+</details>
+
+<details><summary><code>Agent/js/dashboard-metrics.js</code></summary>
+
+- `DashboardManager += {}` L7
+- `DashboardManager._updateAdminMetrics()` L8-104
+- `DashboardManager.submitFixedCost()` L105-140
 
 </details>
 
@@ -264,7 +285,8 @@ Never open a whole file just to change one function. `~tok` is roughly bytes / 4
 
 <details><summary><code>Agent/js/soa.js</code></summary>
 
-- `loadSOA()` L10-80
+- `loadSOA()` L10-49
+- `generateSOAForProject()` L50-80
 
 </details>
 
@@ -526,18 +548,18 @@ Worker actions: `login -> handleLogin`, `getSession -> handleGetSession`, `updat
 | file | lines | ~tok | what it is |
 |---|---:|---:|---|
 | `tools/tests/auth.test.mjs` | 231 | 4185 | Auth + access-rule tests for Agent/worker/URL_API.js with a mocked D1. Every "denied" case here is a rule from CLAUDE.md section 7d. |
-| `tools/tests/run-tests.sh` | 62 | 721 |  |
+| `tools/tests/run-tests.sh` | 65 | 771 |  |
 | `tools/tests/shell.test.mjs` | 122 | 2242 | App shell behaviour in jsdom: profile page, + action sheet, avatars, dashboard filters and default view. Checks behaviour only. How it looks on a phone still needs a person. |
 | `tools/tests/surface.test.mjs` | 78 | 1241 | Structure safety net for refactors: loads the real index.html script list in jsdom and checks 1. every script loads without error, |
 | `tools/tests/ui.test.mjs` | 137 | 2025 | UI behaviour tests in jsdom (no real browser): toasts, dialogs, a11y helper, modal Escape/focus. This checks behaviour, not looks: a person still needs to look at the screens on a phone. |
 | `tools/tests/unit.test.mjs` | 98 | 1424 | Unit tests: browser helpers (globals.js) and Worker handlers with a mocked D1. |
-| `tools/codemap.mjs` | 108 | 1546 | Generates docs/CODEMAP.md: every source file with size, purpose, and where each function / method / window starts. Why: a task can then read this one small file, find the exact function, and read only those lines |
+| `tools/codemap.mjs` | 121 | 1702 | Generates docs/CODEMAP.md: every source file with size, purpose, and where each function / method / window starts. Why: a task can then read this one small file, find the exact function, and read only those lines |
 
 ## Docs
 
 | file | lines | ~tok | what it is |
 |---|---:|---:|---|
-| `CLAUDE.md` | 146 | 4107 |  |
+| `CLAUDE.md` | 146 | 4133 |  |
 | `README.md` | 34 | 639 |  |
 | `Agent/README.md` | 66 | 2565 |  |
 | `docs/FEATURES.md` | 97 | 3567 |  |

@@ -18,7 +18,7 @@ Always read sections 1, 2, 2a, 2b, 3, 6. Standards (UI/UX, install, layout, data
 Monorepo of two independent projects, each on its own subdomain with its own entry point (no shared index, no cross-folder imports). `Agent/` is the Etch Portal: vanilla JS front end (classic `<script>` tags sharing globals, Tailwind CDN, no bundler) on Cloudflare Pages (drag-and-drop upload, `.html/.css/.js` only), one Cloudflare Worker (`Agent/worker/URL_API.js`) with D1, and a Google Apps Script (`Agent/GAS/code.gs`) for Drive uploads. `ai-messenger-bot/` is a Cloudflare Worker (KV `BOT_STATE`) answering Facebook Messenger with Gemini; deployed with `wrangler deploy`.
 
 ## 2. Rules for every task
-- Read this file first, then only what the task needs. Find code through `docs/CODEMAP.md` (`grep -n -A20 'dashboard-cards.js' docs/CODEMAP.md` lists a file's functions with line ranges), then read just those lines (`sed -n '70,90p' Agent/js/dashboard.js`). Never open a whole file to change one function, and never read big docs whole: grep headings, read the section.
+- Read this file first, then only what the task needs. Find code through `docs/CODEMAP.md` (`grep -n -A20 'dashboard-cards.js' docs/CODEMAP.md` lists a file's functions with line ranges), then print just that function with `node tools/fn.mjs saveProjectCustomer` (also `'#someModal'` for a window's markup, `--find name` to list matches) or `sed -n '70,90p' file`. Never open a whole file to change one function, and never read big docs whole: grep headings, read the section.
 - Reply format: what changed, what was tested, what to deploy (in order), one next step. Keep explanations brief.
 - Give full replacement files when asked to hand over code.
 - Plan briefly, work in small batches, one feature per commit.
