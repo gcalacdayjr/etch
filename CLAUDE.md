@@ -5,6 +5,7 @@ Always read sections 1, 2, 2a, 2b, 3, 6. Standards (UI/UX, install, layout, data
 |---|---|
 | The public website (www/) | `www/README.md`, then `docs/FEATURES.md` "Public website" |
 | Parked work and known gaps | `docs/KNOWN-GAPS.md` |
+| Planned next work (website manager, inquiries inbox, shared Apps Script) | `docs/PLAN-WWW-CONTENT.md` |
 | Finding the code to change | `docs/CODEMAP.md` (grep the file name, then read only those lines) |
 | Look, spacing, accessibility | STANDARDS: 4 UI/UX |
 | Install, routing, caching, offline | STANDARDS: 4b |

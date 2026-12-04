@@ -625,9 +625,10 @@ Worker actions: `login -> handleLogin`, `getSession -> handleGetSession`, `updat
 
 | file | lines | ~tok | what it is |
 |---|---:|---:|---|
-| `CLAUDE.md` | 153 | 4505 |  |
+| `CLAUDE.md` | 154 | 4531 |  |
 | `README.md` | 37 | 706 |  |
 | `Agent/README.md` | 66 | 2565 |  |
 | `docs/FEATURES.md` | 108 | 4194 |  |
-| `docs/KNOWN-GAPS.md` | 88 | 2484 |  |
+| `docs/KNOWN-GAPS.md` | 99 | 2767 |  |
+| `docs/PLAN-WWW-CONTENT.md` | 75 | 2246 |  |
 | `docs/STANDARDS.md` | 108 | 3151 |  |

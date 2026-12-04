@@ -39,6 +39,12 @@ Things we know about and chose not to do yet. Nothing here is forgotten and noth
 | FILE-2 | Files live in Google Drive through Apps Script and are shown through an `lh3` URL trick | Slow uploads, Apps Script quotas, the URL trick can break | Evaluate Cloudflare R2 (check its free-tier terms first) | L | L |
 | FILE-3 | `quotations.pdf_url` column is unused | None | Use it if PDFs are ever stored | S | L |
 
+## Performance and limits
+| ID | Gap | Impact | Next step | Size | Pri |
+|---|---|---|---|---|---|
+| PERF-1 | The portal dashboard reads every ledger row on each load (`SELECT * FROM project_ledger`). D1's free plan allows 5 million rows read per day and has enforced that since 1 September 2026 | Heavy use (many loads times many ledger rows) can make every query fail until midnight UTC | Check the real numbers in the D1 dashboard; then filter by role and date in the query and add paging | M | M |
+| PERF-2 | The free Workers plan allows 100,000 requests per day for the whole account (portal, bot and website share it) | A traffic spike or abuse on any public route can stop the portal too | Put public routes on `api.etchsignage.com` with the free rate-limiting rule; see `docs/PLAN-WWW-CONTENT.md` | S | M |
+
 ## Code structure
 | ID | Gap | Impact | Next step | Size | Pri |
 |---|---|---|---|---|---|
@@ -77,6 +83,11 @@ Things we know about and chose not to do yet. Nothing here is forgotten and noth
 | WEB-11 | No offline mode or service worker for the public site | A repeat visitor on a bad connection reloads everything | Add a small cache-first worker for the static files once the content settles | S | L |
 | WEB-12 | Header and footer are copied into five pages | Changing them means editing five files (a test catches drift) | A tiny generator script, only if it becomes a nuisance | S | L |
 | WEB-13 | Search covers the catalog only (no past customers, orders or quotations) | If "customers to search" meant tracking a quotation or order, that is not built | Decide what customers should be able to look up, then add a status lookup page | M | M |
+
+## Planned (written down, not started)
+| ID | What | Where |
+|---|---|---|
+| PLAN-1 | Website manager for Superusers, shared files service (one Apps Script for every project), Agent logo as the site's logo and favicon, "Referred by" from active users, inquiries inbox | `docs/PLAN-WWW-CONTENT.md` (Batches A to F) |
 
 ## Product ideas (not started)
 | ID | Idea | Notes |
