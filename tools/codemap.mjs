@@ -17,12 +17,14 @@ const tok = (bytes) => Math.round(bytes / 4);
 
 // First descriptive comment lines of a file (after the banner)
 function purpose(text) {
+  const title = text.match(/<title>([^<]+)<\/title>/);
+  if (title && text.trimStart().startsWith('<!doctype')) return 'Page: ' + title[1].trim();
   const out = [];
   for (const ln of text.split('\n').slice(0, 12)) {
     const m = ln.match(/^\/\/ (.*)$/) || ln.match(/^\/\*\*? ?(.*)$/) || ln.match(/^ \* (.*)$/) || ln.match(/^-- (.*)$/);
     if (!m) { if (out.length) break; else continue; }
-    const t = m[1].trim();
-    if (!t || /^=+$/.test(t) || /^[A-Z0-9_./-]+\.(JS|GS|SQL)$/i.test(t) || /^\*\/?$/.test(t)) continue;
+    const t = m[1].replace(/\s*\*\/\s*$/, '').trim();
+    if (!t || /={3,}/.test(t) || /^=+$/.test(t) || /^[A-Z0-9_./-]+\.(JS|GS|SQL)$/i.test(t) || /^\*\/?$/.test(t)) continue;
     out.push(t.replace(/^Domain: /, ''));
     if (out.length === 2) break;
   }
@@ -43,6 +45,7 @@ function symbols(file, text) {
     if ((m = l.match(/^Object\.assign\((?:window\.)?([A-Z][\w$]*),\s*\{$/))) { owner = m[1]; add(`${m[1]} += {}`, i); return; }
     if (/^(\};?|\}\);)$/.test(l)) owner = null;
     if (owner && (m = l.match(/^    (?:async )?([A-Za-z_$][\w$]*)\(.*\) \{$/)) && !/^(if|for|while|switch|catch)$/.test(m[1])) add(`${owner}.${m[1]}()`, i);
+    if (file.endsWith('.css') && (m = l.match(/^\/\* =+ (.+?) =+ \*\/$/))) add(`/* ${m[1]} */`, i);
     if (file.endsWith('.css') && (m = l.match(/^\/\* ={3,}$/))) { const nx = (L[i + 1] || '').replace(/^\s*|\s*$/g, ''); if (nx && !/^=+/.test(nx)) add(`/* ${nx.replace(/\*\/$/, '').trim()} */`, i); }
     if (file.includes('/modals/') && (m = l.match(/^\s*<div id="([^"]+)"/)) && /^(\s{12}|)<div id/.test(l) && (l.match(/^\s*/)[0].length <= 12)) add(`#${m[1]}`, i);
     if (file.endsWith('.sql') && (m = l.match(/^CREATE (?:UNIQUE )?INDEX IF NOT EXISTS (\w+)/))) add(m[1], i);
@@ -70,6 +73,7 @@ const groups = [
   ['Agent frontend: scripts, in the order index.html loads them (shared globals, order matters)', loadOrder.filter(exists)],
   ['Agent frontend: shell and styles', ['Agent/index.html', 'Agent/styles.css', 'Agent/sw.js'].filter(exists)],
   ['Agent backend (Cloudflare Worker + D1 + Apps Script)', ['Agent/worker/URL_API.js', ...list('Agent/worker/migrations', /\.sql$/), 'Agent/GAS/code.gs'].filter(exists)],
+  ['Public website: customer-facing www site (own subdomain, no build step)', [...list('www', /\.html$/), 'www/css/styles.css', ...list('www/js/lib', /\.js$/), ...list('www/js', /\.js$/), ...list('www/data', /\.js$/), 'www/worker/inquiry-api.js', ...list('www/worker/migrations', /\.sql$/)].filter(exists)],
   ['Messenger bot (separate Worker)', ['ai-messenger-bot/src/index.js', ...['webhook', 'ai', 'messenger', 'state'].flatMap(d => list(`ai-messenger-bot/src/modules/${d}`, /\.js$/))].filter(exists)],
   ['Tests and tools', [...list('tools/tests', /\.(mjs|sh)$/), 'tools/codemap.mjs'].filter(exists)],
   ['Docs', ['CLAUDE.md', 'README.md', 'Agent/README.md', ...list('docs', /\.md$/).filter(f => f !== 'docs/CODEMAP.md')].filter(exists)],

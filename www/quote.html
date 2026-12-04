@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Request a quote | ETCH Signage Trading</title>
+<meta name="description" content="Send a quote request to ETCH Signage Trading. Tell us the product, material and size and we will reply with a written quotation.">
+<link rel="canonical" href="https://www.etchsignage.com/quote">
+<meta name="theme-color" content="#194447" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b1514" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ETCH Signage Trading">
+<meta property="og:title" content="Request a quote | ETCH Signage Trading">
+<meta property="og:description" content="Send a quote request to ETCH Signage Trading. Tell us the product, material and size and we will reply with a written quotation.">
+<meta property="og:url" content="https://www.etchsignage.com/quote">
+<meta property="og:image" content="https://lh3.googleusercontent.com/d/1MRpXuKrbQ1-S5QLv-lDtPOnQ_nUCBtRu">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23194447'/%3E%3Ctext x='32' y='43' font-size='34' font-family='Arial' font-weight='800' text-anchor='middle' fill='white'%3EE%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+    <div class="wrap bar">
+        <a class="brand" href="index.html" aria-label="ETCH Signage Trading, home">
+            <span class="mark" aria-hidden="true">E</span>
+            <span>ETCH<small>Signage Trading</small></span>
+        </a>
+        <nav class="nav" aria-label="Main">
+            <a class="hide-sm" href="index.html">Home</a>
+            <a href="products.html">Products</a>
+            <a class="hide-sm" href="index.html#about">About</a>
+            <a class="btn btn-small" href="quote.html">Get a quote</a>
+        </nav>
+    </div>
+</header>
+<main id="main">
+<div class="wrap" style="max-width:760px">
+    <div class="page-head">
+        <h1>Request a quote</h1>
+        <p class="muted">Tell us what you need and we will send you a written quotation. Fields marked * are required.</p>
+    </div>
+    <div id="form-banner" role="alert" class="banner error" hidden></div>
+    <form class="form" id="quote-form" novalidate>
+        <fieldset>
+            <legend>About you</legend>
+            <div class="row two">
+                <div class="field"><label for="name">Full name *</label><input id="name" name="name" autocomplete="name" required><p class="err" id="err-name" hidden></p></div>
+                <div class="field"><label for="email">Email *</label><input id="email" name="email" type="email" autocomplete="email" inputmode="email" required><p class="err" id="err-email" hidden></p></div>
+            </div>
+            <div class="row two">
+                <div class="field"><label for="contact">Contact number *</label><input id="contact" name="contact" type="tel" autocomplete="tel" inputmode="tel" required><p class="err" id="err-contact" hidden></p></div>
+                <div class="field"><label for="referredBy">Referred by <span class="opt">(optional)</span></label><input id="referredBy" name="referredBy" autocomplete="off"><p class="err" id="err-referredBy" hidden></p></div>
+            </div>
+            <div class="row two">
+                <div class="field"><label for="company">Company <span class="opt">(optional)</span></label><input id="company" name="company" autocomplete="organization"></div>
+                <div class="field"><label for="position">Position <span class="opt">(optional)</span></label><input id="position" name="position" autocomplete="organization-title"></div>
+            </div>
+            <div class="field"><label for="address">Delivery or installation address <span class="opt">(optional)</span></label><input id="address" name="address" autocomplete="street-address"></div>
+        </fieldset>
+        <fieldset>
+            <legend>What you need</legend>
+            <div class="row two">
+                <div class="field"><label for="product">Product *</label><select id="product" name="product" required></select><p class="err" id="err-product" hidden></p></div>
+                <div class="field"><label for="material">Material *</label><select id="material" name="material" required></select><p class="err" id="err-material" hidden></p></div>
+            </div>
+            <div class="row two">
+                <div class="field" id="productOther-wrap" hidden><label for="productOther">Tell us the product *</label><input id="productOther" name="productOther"><p class="err" id="err-productOther" hidden></p></div>
+                <div class="field" id="materialOther-wrap" hidden><label for="materialOther">Tell us the material *</label><input id="materialOther" name="materialOther"><p class="err" id="err-materialOther" hidden></p></div>
+            </div>
+            <div class="row two">
+                <div class="field"><label for="quantity">Quantity (sets or pieces) *</label><input id="quantity" name="quantity" type="number" inputmode="numeric" min="1" step="1" value="1" required><p class="err" id="err-quantity" hidden></p></div>
+                <div class="field"><label for="deliveryDate">Preferred delivery date <span class="opt">(optional)</span></label><input id="deliveryDate" name="deliveryDate" type="date"><p class="err" id="err-deliveryDate" hidden></p></div>
+            </div>
+            <div class="field"><label for="notes">Size, wording and other details <span class="opt">(optional)</span></label><textarea id="notes" name="notes" placeholder="For example: 24 in wide, stainless steel letters spelling our company name, for an indoor wall."></textarea></div>
+            <div class="field">
+                <label for="image">Reference picture <span class="opt">(optional, up to 5 MB)</span></label>
+                <input id="image" name="image" type="file" accept="image/png,image/jpeg,image/webp">
+                <p class="help">A photo, logo or sketch helps us quote accurately.</p>
+                <p class="err" id="err-image" hidden></p>
+                <div class="preview" id="preview" hidden><img id="preview-img" alt="Preview of your picture" width="72" height="72"><button class="chip" type="button" id="preview-remove">Remove picture</button></div>
+            </div>
+        </fieldset>
+        <div class="hp" aria-hidden="true"><label for="website">Leave this field empty</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
+        <div class="field">
+            <label class="check"><input type="checkbox" id="consent" name="consent"><span>I agree that ETCH Signage Trading may use these details to contact me about this request. See the <a href="privacy.html">privacy notice</a>. *</span></label>
+            <p class="err" id="err-consent" hidden></p>
+        </div>
+        <div id="turnstile" hidden></div>
+        <button class="btn" type="submit" id="submit">Send request</button>
+        <noscript><p class="banner error">This form needs JavaScript. Please enable it, or contact us directly.</p></noscript>
+    </form>
+    <div class="success" id="success" hidden tabindex="-1">
+        <h2>Thank you, we got your request.</h2>
+        <p>Your reference number is</p>
+        <p class="ref" id="ref"></p>
+        <p class="muted">We will review it and get back to you with a quotation. Keep this number if you contact us.</p>
+        <p><a class="btn" href="products.html">Keep browsing</a></p>
+    </div>
+</div>
+</main>
+<footer class="site-footer">
+    <div class="wrap">
+        <div class="foot-grid">
+            <div>
+                <h3>ETCH Signage Trading</h3>
+                <p>Professional signage maker and installer. DTI and BIR registered.</p>
+                <p>Valenzuela City, Metro Manila, Philippines</p>
+            </div>
+            <div>
+                <h3>Explore</h3>
+                <ul>
+                    <li><a href="products.html">Search products</a></li>
+                    <li><a href="quote.html">Request a quote</a></li>
+                    <li><a href="index.html#faq">Good to know</a></li>
+                    <li><a href="privacy.html">Privacy</a></li>
+                </ul>
+            </div>
+            <div>
+                <h3>Contact</h3>
+                <ul id="contact-list"><li><a href="quote.html">Send us a quote request</a></li></ul>
+            </div>
+        </div>
+        <p class="fine">&copy; <span id="year">2026</span> ETCH Signage Trading. All rights reserved.</p>
+    </div>
+</footer>
+<script src="data/site.js" defer></script>
+<script src="data/catalog.js" defer></script>
+<script src="js/lib/validate.js" defer></script>
+<script src="js/site.js" defer></script>
+<script src="js/quote-page.js" defer></script>
+</body>
+</html>

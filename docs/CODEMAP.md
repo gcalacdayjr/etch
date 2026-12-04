@@ -400,7 +400,7 @@ Never open a whole file just to change one function. `~tok` is roughly bytes / 4
 | file | lines | ~tok | what it is |
 |---|---:|---:|---|
 | `Agent/index.html` | 318 | 8442 |  |
-| `Agent/styles.css` | 283 | 3409 | Custom Scrollbar */ |
+| `Agent/styles.css` | 283 | 3409 | Custom Scrollbar |
 | `Agent/sw.js` | 94 | 694 | Core Service Worker for Etch System PWA Strategy: network-first (always try the latest files), fall back to cache when offline. |
 
 <details><summary><code>Agent/styles.css</code></summary>
@@ -497,6 +497,70 @@ Worker actions: `login -> handleLogin`, `getSession -> handleGetSession`, `updat
 
 </details>
 
+## Public website: customer-facing www site (own subdomain, no build step)
+
+| file | lines | ~tok | what it is |
+|---|---:|---:|---|
+| `www/404.html` | 73 | 957 | Page: Page not found / ETCH Signage Trading |
+| `www/index.html` | 162 | 2634 | Page: ETCH Signage Trading / Signage maker and installer in Valenzuela City |
+| `www/privacy.html` | 83 | 1144 | Page: Privacy notice / ETCH Signage Trading |
+| `www/products.html` | 103 | 1349 | Page: Products / ETCH Signage Trading |
+| `www/quote.html` | 133 | 2269 | Page: Request a quote / ETCH Signage Trading |
+| `www/css/styles.css` | 193 | 3786 | ETCH public site styles. Hand-written, no framework: tokens, base, header, hero, cards, filters, dialog, forms, footer. |
+| `www/js/lib/search.js` | 141 | 1437 | Product search: forgiving text match (plurals, synonyms, one-letter typos and swapped letters) plus material / type filters. Pure functions with no page access, so the same file runs in the browser (window.EtchSearch) and in the tests. |
+| `www/js/lib/validate.js` | 91 | 1077 | Checks a quote request before it is sent. Pure functions (window.EtchValidate in the browser, require() in tests). The Worker (www/worker/inquiry-api.js) repeats these rules because it must never trust the browser. |
+| `www/js/home.js` | 15 | 161 | Home page: fills the "Popular signage" grid from the catalog (featured products first). |
+| `www/js/products-page.js` | 111 | 1425 | Products page: live search, material/type filters, results grid, and the product details dialog. State lives in the address (?q=&material=&type=, #product-slug) so every view can be shared or bookmarked. |
+| `www/js/quote-page.js` | 167 | 2221 | Quote request form: fills the product/material lists from the catalog, checks the answers (lib/validate.js), shrinks the reference picture, and sends everything to the inquiry Worker (www/worker/inquiry-api.js). |
+| `www/js/site.js` | 75 | 1065 | Shared page helpers: current-page highlight, footer contact list, year, image fallback, and the product card used by both the home page and the products page. Loaded on every page after data/site.js. |
+| `www/data/catalog.js` | 120 | 1523 | The product list that search, the product page and the quote form all read. Owner: edit the text freely, add or remove entries, and keep each `slug` unique (it becomes the link). |
+| `www/data/site.js` | 24 | 262 | Business details and settings for the public site. Edit this file, nothing else, to change contact info. Anything left empty is simply hidden on the site. |
+| `www/worker/inquiry-api.js` | 219 | 2581 | Cloudflare Worker for the public website: receives quote requests from www/quote.html and stores them in D1. One route: POST / (JSON). Free-tier friendly: no storage service, no email service. |
+| `www/worker/migrations/001_inquiries.sql` | 23 | 240 | Run once in the SAME D1 database the Agent portal uses (Cloudflare dashboard > D1 > Console). Safe to re-run. Stores quote requests from the public website. No personal data is returned by any public route. |
+
+<details><summary><code>www/css/styles.css</code></summary>
+
+- `/* Tokens */` L2-28
+- `/* Base */` L29-53
+- `/* Header */` L54-65
+- `/* Buttons */` L66-74
+- `/* Hero */` L75-88
+- `/* Trust strip */` L89-93
+- `/* Steps */` L94-100
+- `/* Product cards */` L101-123
+- `/* Filters */` L124-136
+- `/* Dialog */` L137-145
+- `/* About + FAQ */` L146-155
+- `/* Forms */` L156-181
+- `/* Footer */` L182-189
+- `/* Small screens + motion + print */` L190-193
+
+</details>
+
+<details><summary><code>www/worker/inquiry-api.js</code></summary>
+
+- `clean()` L19-22
+- `isRealDate()` L23-28
+- `validateInquiry()` L29-82
+- `allowedOrigins()` L83-86
+- `corsHeaders()` L87-98
+- `respond()` L99-105
+- `parseImage()` L106-113
+- `hashIp()` L114-119
+- `verifyTurnstile()` L120-131
+- `uploadImage()` L132-144
+- `notifyOwner()` L145-157
+- `handleInquiry()` L158-219
+
+</details>
+
+<details><summary><code>www/worker/migrations/001_inquiries.sql</code></summary>
+
+- `idx_inquiries_ip_time` L22
+- `idx_inquiries_status_time` L23
+
+</details>
+
 ## Messenger bot (separate Worker)
 
 | file | lines | ~tok | what it is |
@@ -548,19 +612,22 @@ Worker actions: `login -> handleLogin`, `getSession -> handleGetSession`, `updat
 | file | lines | ~tok | what it is |
 |---|---:|---:|---|
 | `tools/tests/auth.test.mjs` | 231 | 4185 | Auth + access-rule tests for Agent/worker/URL_API.js with a mocked D1. Every "denied" case here is a rule from CLAUDE.md section 7d. |
-| `tools/tests/run-tests.sh` | 65 | 771 |  |
+| `tools/tests/inquiry.test.mjs` | 148 | 2465 | Tests for the public inquiry Worker (www/worker/inquiry-api.js) with a mocked D1 and mocked outside calls. |
+| `tools/tests/run-tests.sh` | 70 | 823 |  |
 | `tools/tests/shell.test.mjs` | 122 | 2242 | App shell behaviour in jsdom: profile page, + action sheet, avatars, dashboard filters and default view. Checks behaviour only. How it looks on a phone still needs a person. |
 | `tools/tests/surface.test.mjs` | 78 | 1241 | Structure safety net for refactors: loads the real index.html script list in jsdom and checks 1. every script loads without error, |
 | `tools/tests/ui.test.mjs` | 137 | 2025 | UI behaviour tests in jsdom (no real browser): toasts, dialogs, a11y helper, modal Escape/focus. This checks behaviour, not looks: a person still needs to look at the screens on a phone. |
 | `tools/tests/unit.test.mjs` | 98 | 1424 | Unit tests: browser helpers (globals.js) and Worker handlers with a mocked D1. |
-| `tools/codemap.mjs` | 121 | 1702 | Generates docs/CODEMAP.md: every source file with size, purpose, and where each function / method / window starts. Why: a task can then read this one small file, find the exact function, and read only those lines |
+| `tools/tests/www.test.mjs` | 239 | 5539 | Public website (www/) tests: page structure, catalog data, search, the quote-form rules (browser and Worker agree), and page behaviour in jsdom. Looks still need a person on a phone. |
+| `tools/codemap.mjs` | 125 | 1852 | Generates docs/CODEMAP.md: every source file with size, purpose, and where each function / method / window starts. Why: a task can then read this one small file, find the exact function, and read only those lines |
 
 ## Docs
 
 | file | lines | ~tok | what it is |
 |---|---:|---:|---|
-| `CLAUDE.md` | 146 | 4133 |  |
-| `README.md` | 34 | 639 |  |
+| `CLAUDE.md` | 153 | 4505 |  |
+| `README.md` | 37 | 706 |  |
 | `Agent/README.md` | 66 | 2565 |  |
-| `docs/FEATURES.md` | 97 | 3567 |  |
+| `docs/FEATURES.md` | 108 | 4194 |  |
+| `docs/KNOWN-GAPS.md` | 88 | 2484 |  |
 | `docs/STANDARDS.md` | 108 | 3151 |  |

@@ -10,7 +10,7 @@ while IFS= read -r f; do
   if ! node --check "$f" >/tmp/etch_syntax.err 2>&1; then
     echo "FAIL syntax: $f"; head -3 /tmp/etch_syntax.err; fail=1
   fi
-done < <(find Agent ai-messenger-bot -name '*.js' -not -path '*/node_modules/*')
+done < <(find Agent ai-messenger-bot www -name '*.js' -not -path '*/node_modules/*')
 
 echo "== file references =="
 for s in $(grep -o 'src="js/[^"]*"' Agent/index.html | sed 's/src="//;s/"//'); do
@@ -46,6 +46,9 @@ fi
 
 echo "== unit =="
 node tools/tests/unit.test.mjs || fail=1
+echo "== public website inquiry Worker =="
+node tools/tests/inquiry.test.mjs || fail=1
+
 echo "== auth + access rules =="
 node tools/tests/auth.test.mjs || fail=1
 
@@ -57,6 +60,8 @@ fi
 if [ -d tools/tests/node_modules/jsdom ]; then
   node tools/tests/ui.test.mjs || fail=1
   node tools/tests/shell.test.mjs || fail=1
+  echo "== public website (pages, catalog, search, form, speed budget) =="
+  node tools/tests/www.test.mjs || fail=1
   echo "== structure (scripts load, globals, ids, inline handlers) =="
   node tools/tests/surface.test.mjs || fail=1
 fi

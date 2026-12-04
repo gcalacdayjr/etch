@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Products | ETCH Signage Trading</title>
+<meta name="description" content="Search acrylic, brass and stainless steel letters and markers, panaflex signboards and vinyl stickers from ETCH Signage Trading.">
+<link rel="canonical" href="https://www.etchsignage.com/products">
+<meta name="theme-color" content="#194447" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b1514" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ETCH Signage Trading">
+<meta property="og:title" content="Products | ETCH Signage Trading">
+<meta property="og:description" content="Search acrylic, brass and stainless steel letters and markers, panaflex signboards and vinyl stickers from ETCH Signage Trading.">
+<meta property="og:url" content="https://www.etchsignage.com/products">
+<meta property="og:image" content="https://lh3.googleusercontent.com/d/1MRpXuKrbQ1-S5QLv-lDtPOnQ_nUCBtRu">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23194447'/%3E%3Ctext x='32' y='43' font-size='34' font-family='Arial' font-weight='800' text-anchor='middle' fill='white'%3EE%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+    <div class="wrap bar">
+        <a class="brand" href="index.html" aria-label="ETCH Signage Trading, home">
+            <span class="mark" aria-hidden="true">E</span>
+            <span>ETCH<small>Signage Trading</small></span>
+        </a>
+        <nav class="nav" aria-label="Main">
+            <a class="hide-sm" href="index.html">Home</a>
+            <a href="products.html">Products</a>
+            <a class="hide-sm" href="index.html#about">About</a>
+            <a class="btn btn-small" href="quote.html">Get a quote</a>
+        </nav>
+    </div>
+</header>
+<main id="main">
+<div class="wrap">
+    <div class="page-head">
+        <h1>Products</h1>
+        <p class="muted">Search our signage, or filter by material and type. Everything is made to your size and artwork.</p>
+    </div>
+    <div class="toolbar">
+        <form class="search-field" role="search" id="search-form">
+            <label class="sr-only" for="q">Search products</label>
+            <input id="q" name="q" type="search" placeholder="Search, e.g. ss letters, brass plaque, tarpaulin" autocomplete="off" enterkeyhint="search">
+        </form>
+        <div class="chips" id="material-chips" role="group" aria-label="Filter by material"><span class="chip-label">Material</span></div>
+        <div class="chips" id="type-chips" role="group" aria-label="Filter by type"><span class="chip-label">Type</span></div>
+    </div>
+    <p class="result-count" id="count" role="status" aria-live="polite"></p>
+    <div class="grid" id="results"></div>
+    <div class="empty" id="empty" hidden>
+        <h2>No match yet</h2>
+        <p class="muted">We make signage to order, so we may still be able to help. Tell us what you have in mind.</p>
+        <p><a class="btn" href="quote.html">Request a custom quote</a></p>
+        <button class="chip" type="button" id="reset">Clear search and filters</button>
+    </div>
+    <noscript><p>Search needs JavaScript. You can still <a href="quote.html">request a quote</a>.</p></noscript>
+</div>
+<dialog id="product-dialog" aria-labelledby="dlg-title">
+    <div class="dlg-body">
+        <div class="dlg-top"><h2 id="dlg-title"></h2><button class="dlg-close" type="button" id="dlg-close" aria-label="Close">&times;</button></div>
+        <ul class="tags" id="dlg-tags"></ul>
+        <p id="dlg-desc"></p>
+        <ul class="dlg-list" id="dlg-details"></ul>
+        <p class="muted" id="dlg-sizes"></p>
+        <p><a class="btn" id="dlg-quote" href="quote.html">Request a quote for this</a></p>
+    </div>
+</dialog>
+</main>
+<footer class="site-footer">
+    <div class="wrap">
+        <div class="foot-grid">
+            <div>
+                <h3>ETCH Signage Trading</h3>
+                <p>Professional signage maker and installer. DTI and BIR registered.</p>
+                <p>Valenzuela City, Metro Manila, Philippines</p>
+            </div>
+            <div>
+                <h3>Explore</h3>
+                <ul>
+                    <li><a href="products.html">Search products</a></li>
+                    <li><a href="quote.html">Request a quote</a></li>
+                    <li><a href="index.html#faq">Good to know</a></li>
+                    <li><a href="privacy.html">Privacy</a></li>
+                </ul>
+            </div>
+            <div>
+                <h3>Contact</h3>
+                <ul id="contact-list"><li><a href="quote.html">Send us a quote request</a></li></ul>
+            </div>
+        </div>
+        <p class="fine">&copy; <span id="year">2026</span> ETCH Signage Trading. All rights reserved.</p>
+    </div>
+</footer>
+<script src="data/site.js" defer></script>
+<script src="data/catalog.js" defer></script>
+<script src="js/lib/search.js" defer></script>
+<script src="js/site.js" defer></script>
+<script src="js/products-page.js" defer></script>
+</body>
+</html>

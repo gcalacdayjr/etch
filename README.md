@@ -20,15 +20,18 @@ This repository houses the core software systems for **ETCH Signage Trading**. I
 etch/
 ├── Agent/                  # Etch Portal (internal web app, CRM, quotations, ledgers)
 │                           #   own subdomain, entry: Agent/index.html
+├── www/                    # Public customer website (www.etchsignage.com): search, quote form
+│                           #   own subdomain, entry: www/index.html
 ├── ai-messenger-bot/       # Facebook Messenger AI assistant (Cloudflare Worker)
 │                           #   own subdomain, entry: src/index.js
 ├── CLAUDE.md               # Working method, rules, repo map
 ├── README.md               # Root guide + Working Agreement
-├── docs/                   # FEATURES.md (per feature), STANDARDS.md (UI, security, testing)
+├── docs/                   # FEATURES.md, STANDARDS.md, CODEMAP.md (generated), KNOWN-GAPS.md (parked work)
 └── tools/tests/            # run-tests.sh (one command runs everything)
 ```
 
 | Project | Deployment | Docs |
 |---|---|---|
 | `Agent/` | Cloudflare Pages (static) + Worker + D1 | `Agent/README.md` |
+| `www/` | Cloudflare Pages (static) + one small Worker + D1 | `www/README.md` |
 | `ai-messenger-bot/` | Cloudflare Worker (`wrangler deploy`), KV `BOT_STATE` | `ai-messenger-bot/wrangler.toml` |

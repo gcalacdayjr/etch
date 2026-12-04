@@ -1,0 +1,16 @@
+# Optional: only if you deploy this Worker with the wrangler command line.
+# (You can also paste inquiry-api.js into a new Worker in the Cloudflare dashboard and add the same settings there.)
+# Copy to wrangler.toml, fill in your D1 database id, then:  npx wrangler deploy
+name = "etch-www-api"
+main = "inquiry-api.js"
+compatibility_date = "2026-01-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "YOUR_D1_DATABASE_NAME"
+database_id = "YOUR_D1_DATABASE_ID"
+
+[vars]
+ALLOWED_ORIGINS = "https://www.etchsignage.com"
+# Secrets (set with `npx wrangler secret put NAME` or in the dashboard): TURNSTILE_SECRET, GAS_URL,
+# PAGE_ACCESS_TOKEN, OWNER_PSID, IP_SALT
