@@ -1,6 +1,6 @@
 # Plan: manage the website from the portal, shared files service, inquiries inbox
 
-Status: **Batch A built (December 2026); B to F not started.** Decisions marked **D1..D7** have a recommended default; change any of them before Batch A starts.
+Status: **Batches A and B built (December 2026); C to F not started.** Decisions marked **D1..D7** have a recommended default; change any of them before Batch A starts.
 
 ## What we want
 1. A **Website** area for Superusers in the Agent portal to manage the product list, product pictures, the home page photos and the contact details shown on www.
@@ -58,7 +58,7 @@ Shared GAS (one Apps Script) <───────┘          tables: site_pro
 | Batch | What | Owner actions | Size |
 |---|---|---|---|
 | **A. Foundations (built)** | Move GAS to `shared/gas/`, add the secret, `deleteFile`, `ping`; Agent and www Workers send the secret; migration `002` plus seed SQL; a shared `mediaUrl()` helper for picture links. Tests: GAS contract with mocks, migration shape. | Redeploy the Apps Script (new version), run migration `002` and the seed, later set `GAS_SECRET` in the Script Properties and in both Workers | M |
-| **B. Public API** | `GET /catalog`, `GET /logo`, referrer list, cache headers, origin checks, referrer validation in the quote POST. Tests with mocked D1. | Deploy `etch-www-api`; add `api.etchsignage.com` and the free rate-limiting rule | M |
+| **B. Public API (built)** | `GET /catalog`, `GET /logo`, referrer list, cache headers, origin checks, referrer validation in the quote POST. Tests with mocked D1. | Deploy `etch-www-api`; add `api.etchsignage.com` and the free rate-limiting rule | M |
 | **C. Website on live data** | Catalog loader (cached copy, 4 second timeout, static fallback), "Referred by" dropdown, logo and favicon from `/logo`, home photos and contact info from settings, `og:image` from the logo. Update page tests. | Upload `www/` again | M |
 | **D. Website manager (Superuser)** | Portal actions and a full-screen manager: product list (reorder, show/hide, featured), edit screen with picture upload (shrunk in the browser to about 1200 px), photo slots, contact details, "Open website" link. Access-rule tests (Agents refused). | Deploy the Agent Worker and `Agent/` | L |
 | **E. Inquiries inbox** | Role-filtered list with tabs (New, Mine, All, Closed), search, detail screen (tap to call, text or email; picture; status; notes; assign or claim), **Create quotation** that pre-fills the New Quotation form, New badge on the tab bar. Tab bar change (D1). | Deploy the Agent Worker and `Agent/` | L |

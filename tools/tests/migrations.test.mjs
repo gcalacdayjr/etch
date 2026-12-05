@@ -18,6 +18,7 @@ CREATE TABLE projects (id TEXT PRIMARY KEY, name TEXT, main_agent_id TEXT, co_ag
 CREATE TABLE project_ledger (id TEXT PRIMARY KEY, project_id TEXT, type TEXT, amount REAL, created_at TEXT);
 CREATE TABLE quotations (id TEXT PRIMARY KEY, quotation_number TEXT, prepared_by_id TEXT);
 CREATE TABLE quotation_items (id TEXT PRIMARY KEY, quotation_id TEXT);
+CREATE TABLE app_config (key TEXT PRIMARY KEY, value TEXT);
 `);
 const run = (label, file) => { try { db.exec(sql(file)); return true; } catch (e) { console.log(`FAIL ${label}: ${e.message}`); failed++; return false; } };
 const cols = (t) => db.prepare(`PRAGMA table_info(${t})`).all().map(c => c.name);
@@ -58,14 +59,32 @@ ok('slug stays unique', (() => { try { db.prepare("INSERT INTO site_products (id
 
 // the SQL the inquiry Worker runs must match the real table
 const worker = sql('www/worker/inquiry-api.js');
-const insert = /db\.prepare\(`(INSERT INTO inquiries[\s\S]*?)`\)/.exec(worker.replaceAll('env.DB.prepare', 'db.prepare'));
-ok('worker: found the INSERT statement', !!insert);
-if (insert) {
-  const placeholders = (insert[1].match(/\?/g) || []).length;
+const inserts = [...worker.replaceAll('env.DB.prepare', 'db.prepare').matchAll(/db\.prepare\(`(INSERT INTO inquiries[\s\S]*?)`\)/g)].map(m => m[1]);
+ok('worker: found both INSERT statements (current and the fallback for a database without migration 003)', inserts.length === 2);
+inserts.forEach((q, n) => {
+  const placeholders = (q.match(/\?/g) || []).length;
   try {
-    db.prepare(insert[1]).run(...Array.from({ length: placeholders }, (_, i) => (i === 10 ? 2 : `v${i}`)));
-    ok('worker: INSERT matches the inquiries table', db.prepare('SELECT COUNT(*) n FROM inquiries').get().n === 1);
-  } catch (e) { ok('worker: INSERT matches the inquiries table', false, e.message); }
+    db.prepare(q).run(...Array.from({ length: placeholders }, (_, i) => (i === 10 ? 2 : `v${n}_${i}`)));
+    ok(`worker: INSERT #${n + 1} matches the inquiries table`, true);
+  } catch (e) { ok(`worker: INSERT #${n + 1} matches the inquiries table`, false, e.message); }
+});
+ok('worker: both rows saved', db.prepare('SELECT COUNT(*) n FROM inquiries').get().n === 2);
+const wr = db.prepare("SELECT referred_agent_id, assigned_agent_id FROM inquiries WHERE name = 'v0_1'").get();
+ok('worker: the assignment columns are really filled by the current INSERT', wr.referred_agent_id === 'v0_15' && wr.assigned_agent_id === 'v0_16', JSON.stringify(wr));
+
+// public read queries
+const q = (re) => new RegExp('prepare\\("(' + re + '[^"]*)"\\)').exec(worker)?.[1];
+db.prepare("INSERT INTO accounts (id, username, name, display_name, role, status) VALUES ('a1', 'ann', 'Ann Lee', 'Ann L.', 'Agent', 'Active'), ('a2', 'bob', 'Bob', NULL, 'Agent', 'FORCE_CHANGE'), ('s1', 'boss', 'Boss', NULL, 'Superuser', 'Active')").run();
+db.prepare("UPDATE site_products SET published = 0 WHERE slug = 'vinyl-stickers'").run();
+db.prepare("INSERT INTO app_config (key, value) VALUES ('logo1_url', 'https://drive.google.com/file/d/LOGO1234567890/view')").run();
+const prodSql = q('SELECT slug, name, type'), setSql = q('SELECT key, value FROM site_settings'), agentSql = q('SELECT id, name, display_name'), logoSql = q("SELECT value FROM app_config");
+ok('worker: the catalog queries were found', !!(prodSql && setSql && agentSql && logoSql));
+if (prodSql) {
+  const list = db.prepare(prodSql).all();
+  ok('catalog query: hides unpublished products and keeps the owner\'s order', list.length === w.ETCH_CATALOG.length - 1 && !list.some(p => p.slug === 'vinyl-stickers') && list[0].slug === w.ETCH_CATALOG[0].slug);
+  ok('catalog query: settings and logo queries run', db.prepare(setSql).all().length === 7 && db.prepare(logoSql).get().value.includes('LOGO1234567890'));
+  const refs = db.prepare(agentSql).all();
+  ok('referrer query: only Agents who finished setup (not Superusers, not unfinished accounts)', refs.length === 1 && refs[0].id === 'a1');
 }
 const rate = /prepare\("(SELECT COUNT\(\*\) AS n FROM inquiries[^"]*)"\)/.exec(worker);
 ok('worker: rate-limit query runs on the real table', !!rate && (() => { try { return db.prepare(rate[1]).get('hash', '-60 minutes').n >= 0; } catch (e) { console.log(e.message); return false; } })());

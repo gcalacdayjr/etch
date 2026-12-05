@@ -108,7 +108,7 @@ Deploy order: D1 migration, then Worker, then site files, so a new page never ca
 | Agent unused | `js/pwa.js` | legacy blob manifest/SW generator, not loaded |
 | Public website | `www/*.html`, `css/styles.css`, `js/` (`site.js`, `home.js`, `products-page.js`, `quote-page.js`, `lib/search.js`, `lib/validate.js`), `data/site.js`, `data/catalog.js`, `worker/inquiry-api.js`, `worker/migrations/` | customer pages, product search, quote form, inquiry Worker (table `inquiries`) |
 | Messenger bot | `ai-messenger-bot/src/index.js`, `modules/webhook`, `ai`, `messenger`, `state`, `wrangler.toml` | webhook, Gemini reply + pricing prompt, Send API, KV pause/history |
-| Tests and tools | `tools/codemap.mjs`, `tools/tests/run-tests.sh`, `unit.test.mjs`, `auth.test.mjs`, `ui.test.mjs`, `shell.test.mjs`, `surface.test.mjs`, `www.test.mjs`, `inquiry.test.mjs`, `gas.test.mjs`, `migrations.test.mjs` | syntax, file references, shell ids, no native dialogs, helpers, mocked-Worker handlers, access rules, jsdom UI + shell behaviour |
+| Tests and tools | `tools/codemap.mjs`, `tools/tests/run-tests.sh`, `unit.test.mjs`, `auth.test.mjs`, `ui.test.mjs`, `shell.test.mjs`, `surface.test.mjs`, `www.test.mjs`, `inquiry.test.mjs`, `gas.test.mjs`, `migrations.test.mjs`, `www-api.test.mjs` | syntax, file references, shell ids, no native dialogs, helpers, mocked-Worker handlers, access rules, jsdom UI + shell behaviour |
 | Docs | `README.md`, `CLAUDE.md`, `docs/FEATURES.md`, `docs/STANDARDS.md`, `Agent/README.md` | working agreement, method, features, standards, Agent architecture |
 
 ## 7b. Where to look for a feature
@@ -146,6 +146,7 @@ Rule: the UI hides what a role cannot do, the backend refuses it. Every row here
 
 ## 8. Recent changes (newest last; details in docs/FEATURES.md)
 - 2026-11: hardening pass (escaping, UTC dates, network-first SW, SOA wiring, atomic batches, fixed costs superuser-only, D1 migration 001).
+- 2026-12: Batch B of `docs/PLAN-WWW-CONTENT.md`: website Worker serves `GET /catalog` (products, photos, contact, active agent names) and `GET /logo`; quote requests assign the inquiry to the referring agent. Website pages not switched to it yet (Batch C).
 - 2026-12: Batch A of `docs/PLAN-WWW-CONTENT.md`: shared Apps Script moved to `shared/gas/` with a secret, `deleteFile`, `ping`; migrations 002 to 004 (site content tables, inquiry workflow columns, seed); `mediaUrl` helper. No visible change yet.
 - 2026-12: public website `www/` (home, product search, quote form, privacy, inquiry Worker + `inquiries` table) and `docs/KNOWN-GAPS.md` for parked work. Not live until the owner steps in `www/README.md` are done.
 - 2026-11: monolith split for cheaper updates: `components.js` (78 KB) became a registry plus `js/modals/<feature>.js`; `ui.js`, `ledger.js`, `dashboard.js` split by feature; code map, size budget and structure snapshot tests added (cache `etch-system-v7`). Behaviour unchanged: all 249 element ids and all global functions verified identical.

@@ -114,3 +114,13 @@ See "Login and session" above for the rules, tests and deploy steps. Summary: si
 - **Nothing changes for visitors or staff yet.** These are the foundations for Batches B to F in `docs/PLAN-WWW-CONTENT.md`.
 - **Tests:** `gas.test.mjs` (24), `migrations.test.mjs` (24: runs every migration and the Worker's own SQL in SQLite), plus secret checks in `auth.test.mjs` and `inquiry.test.mjs`.
 - **Owner steps, in this order:** 1) deploy the new `code.gs` as a new version of the same deployment; 2) run `002`, `003`, `004` in the D1 console (after `001` if it has not run); 3) deploy the Agent Worker and `etch-www-api` (unchanged behaviour); 4) set `GAS_SECRET` in the script and in both Workers; 5) check a portal upload still works.
+
+## Public catalog and logo routes, referrer assignment (Batch B, December 2026)
+- **What:** `www/worker/inquiry-api.js` gained `GET /catalog` and `GET /logo`, and the quote request now assigns the inquiry to an agent. Plan: `docs/PLAN-WWW-CONTENT.md`.
+- **`GET /catalog`:** published products in the owner's order (same shape as `www/data/catalog.js`), the two home photos, contact details, `hasLogo`, and the names of active agents (role Agent, status Active). Only whitelisted settings are exposed. Browsers cache it 10 minutes, `ETag` gives cheap 304s, any website may read it (it is public), and database trouble answers 503 uncached so the site falls back to its built-in list.
+- **`GET /logo?s=`:** logo 1 (portal Manage Logos) as a stable address for the favicon, header logo and social image. Sizes 32, 64, 96, 192, 512 only. Only Google Drive pictures are fetched (no server-side request forgery), only images are returned, and Cloudflare caches the Google fetch.
+- **Referred by:** a typed name matching an active agent (any capitals) is stored under their proper name and sets `referred_agent_id` and `assigned_agent_id`. Any other text is kept as written and assigned to nobody, so no lead is refused. The owner's Messenger alert now says who referred the customer.
+- **Safe before migration 003:** if the new columns do not exist yet the Worker saves the request without them instead of failing.
+- **Tests:** `www-api.test.mjs` (33), more in `inquiry.test.mjs` (47), and `migrations.test.mjs` (31) now runs the Worker's real SQL against the real tables.
+- **Not changed yet:** the website pages still use their built-in catalog and a typed "Referred by" box (Batch C).
+- **Owner steps:** run `002`, `003`, `004` (Batch A steps) first; deploy `etch-www-api`; give it `api.etchsignage.com` and the free rate-limiting rule (`www/README.md`, "Protect the API"); open `https://<worker address>/catalog` to see the live JSON.

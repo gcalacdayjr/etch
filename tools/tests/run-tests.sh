@@ -56,8 +56,11 @@ echo "== database migrations (real SQL in SQLite) =="
 NODE_NO_WARNINGS=1 node tools/tests/migrations.test.mjs || fail=1
 node tools/seed-catalog.mjs --check || fail=1
 
-echo "== public website inquiry Worker =="
+echo "== public website Worker: quote requests =="
 node tools/tests/inquiry.test.mjs || fail=1
+
+echo "== public website Worker: catalog and logo reads =="
+node tools/tests/www-api.test.mjs || fail=1
 
 echo "== auth + access rules =="
 node tools/tests/auth.test.mjs || fail=1

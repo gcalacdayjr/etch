@@ -529,7 +529,7 @@ Worker actions: `login -> handleLogin`, `getSession -> handleGetSession`, `updat
 | `www/js/site.js` | 75 | 1065 | Shared page helpers: current-page highlight, footer contact list, year, image fallback, and the product card used by both the home page and the products page. Loaded on every page after data/site.js. |
 | `www/data/catalog.js` | 120 | 1523 | The product list that search, the product page and the quote form all read. Owner: edit the text freely, add or remove entries, and keep each `slug` unique (it becomes the link). |
 | `www/data/site.js` | 24 | 262 | Business details and settings for the public site. Edit this file, nothing else, to change contact info. Anything left empty is simply hidden on the site. |
-| `www/worker/inquiry-api.js` | 219 | 2604 | Cloudflare Worker for the public website: receives quote requests from www/quote.html and stores them in D1. One route: POST / (JSON). Free-tier friendly: no storage service, no email service. |
+| `www/worker/inquiry-api.js` | 341 | 4260 | Cloudflare Worker for the public website. Routes: POST /          quote request from www/quote.html, saved in D1 (inquiries) |
 | `www/worker/migrations/001_inquiries.sql` | 23 | 240 | Run once in the SAME D1 database the Agent portal uses (Cloudflare dashboard > D1 > Console). Safe to re-run. Stores quote requests from the public website. No personal data is returned by any public route. |
 | `www/worker/migrations/002_site_content.sql` | 28 | 326 | Website content managed from the portal (Superuser "Website" area). Run once in the SAME D1 database. Safe to re-run. Order for a fresh setup: 001_inquiries.sql, 002_site_content.sql, 003_inquiries_workflow.sql, 004_seed_site_content.sql |
 | `www/worker/migrations/003_inquiries_workflow.sql` | 8 | 150 | Lets staff work on website inquiries (assign, notes, link to a quotation). Needs 001_inquiries.sql first. RUN ONCE: SQLite cannot add a column twice. If the console says "duplicate column name", this file already ran. |
@@ -556,18 +556,27 @@ Worker actions: `login -> handleLogin`, `getSession -> handleGetSession`, `updat
 
 <details><summary><code>www/worker/inquiry-api.js</code></summary>
 
-- `clean()` L19-22
-- `isRealDate()` L23-28
-- `validateInquiry()` L29-82
-- `allowedOrigins()` L83-86
-- `corsHeaders()` L87-98
-- `respond()` L99-105
-- `parseImage()` L106-113
-- `hashIp()` L114-119
-- `verifyTurnstile()` L120-131
-- `uploadImage()` L132-144
-- `notifyOwner()` L145-157
-- `handleInquiry()` L158-219
+- `clean()` L22-25
+- `isRealDate()` L26-31
+- `validateInquiry()` L32-88
+- `parseList()` L89-92
+- `rowToProduct()` L93-102
+- `getReferrerRows()` L103-112
+- `findReferrer()` L113-117
+- `sha256Hex()` L118-122
+- `driveId()` L123-129
+- `allowedOrigins()` L130-133
+- `corsHeaders()` L134-145
+- `respond()` L146-152
+- `parseImage()` L153-160
+- `hashIp()` L161-166
+- `verifyTurnstile()` L167-178
+- `uploadImage()` L179-191
+- `notifyOwner()` L192-204
+- `handleInquiry()` L205-268
+- `PUBLIC_READ_HEADERS {}` L269-270
+- `handleCatalog()` L271-301
+- `handleLogo()` L302-341
 
 </details>
 
@@ -642,13 +651,14 @@ Worker actions: `login -> handleLogin`, `getSession -> handleGetSession`, `updat
 |---|---:|---:|---|
 | `tools/tests/auth.test.mjs` | 245 | 4436 | Auth + access-rule tests for Agent/worker/URL_API.js with a mocked D1. Every "denied" case here is a rule from CLAUDE.md section 7d. |
 | `tools/tests/gas.test.mjs` | 104 | 1957 | Tests for the shared Apps Script (shared/gas/code.gs) using in-memory stand-ins for Drive and friends. |
-| `tools/tests/inquiry.test.mjs` | 151 | 2567 | Tests for the public inquiry Worker (www/worker/inquiry-api.js) with a mocked D1 and mocked outside calls. |
-| `tools/tests/migrations.test.mjs` | 74 | 1697 | Runs the real SQL migrations (and the SQL the inquiry Worker uses) against an in-memory SQLite, which is what D1 is. Catches typos, wrong column names and "not safe to re-run" mistakes before they reach the real database. |
-| `tools/tests/run-tests.sh` | 80 | 942 |  |
+| `tools/tests/inquiry.test.mjs` | 181 | 3294 | Tests for the public inquiry Worker (www/worker/inquiry-api.js) with a mocked D1 and mocked outside calls. |
+| `tools/tests/migrations.test.mjs` | 93 | 2194 | Runs the real SQL migrations (and the SQL the inquiry Worker uses) against an in-memory SQLite, which is what D1 is. Catches typos, wrong column names and "not safe to re-run" mistakes before they reach the real database. |
+| `tools/tests/run-tests.sh` | 83 | 970 |  |
 | `tools/tests/shell.test.mjs` | 122 | 2242 | App shell behaviour in jsdom: profile page, + action sheet, avatars, dashboard filters and default view. Checks behaviour only. How it looks on a phone still needs a person. |
 | `tools/tests/surface.test.mjs` | 78 | 1241 | Structure safety net for refactors: loads the real index.html script list in jsdom and checks 1. every script loads without error, |
 | `tools/tests/ui.test.mjs` | 137 | 2025 | UI behaviour tests in jsdom (no real browser): toasts, dialogs, a11y helper, modal Escape/focus. This checks behaviour, not looks: a person still needs to look at the screens on a phone. |
 | `tools/tests/unit.test.mjs` | 98 | 1424 | Unit tests: browser helpers (globals.js) and Worker handlers with a mocked D1. |
+| `tools/tests/www-api.test.mjs` | 122 | 2492 | Tests for the public read routes of the website Worker: GET /catalog and GET /logo (mocked D1 and mocked Google). |
 | `tools/tests/www.test.mjs` | 252 | 5969 | Public website (www/) tests: page structure, catalog data, search, the quote-form rules (browser and Worker agree), and page behaviour in jsdom. Looks still need a person on a phone. |
 | `tools/codemap.mjs` | 126 | 1865 | Generates docs/CODEMAP.md: every source file with size, purpose, and where each function / method / window starts. Why: a task can then read this one small file, find the exact function, and read only those lines |
 
@@ -656,10 +666,10 @@ Worker actions: `login -> handleLogin`, `getSession -> handleGetSession`, `updat
 
 | file | lines | ~tok | what it is |
 |---|---:|---:|---|
-| `CLAUDE.md` | 156 | 4637 |  |
+| `CLAUDE.md` | 157 | 4707 |  |
 | `README.md` | 37 | 706 |  |
 | `Agent/README.md` | 66 | 2567 |  |
-| `docs/FEATURES.md` | 116 | 4586 |  |
-| `docs/KNOWN-GAPS.md` | 100 | 2874 |  |
-| `docs/PLAN-WWW-CONTENT.md` | 75 | 2264 |  |
+| `docs/FEATURES.md` | 126 | 5070 |  |
+| `docs/KNOWN-GAPS.md` | 101 | 2957 |  |
+| `docs/PLAN-WWW-CONTENT.md` | 75 | 2268 |  |
 | `docs/STANDARDS.md` | 108 | 3151 |  |

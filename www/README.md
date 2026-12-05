@@ -15,8 +15,8 @@ The customer-facing site for **www.etchsignage.com**: fast, modern, free to run.
 | `js/` | `site.js` (shared), `home.js`, `products-page.js`, `quote-page.js`; `lib/search.js` and `lib/validate.js` are pure and tested |
 | `data/site.js` | **Edit this** for phone, email, Messenger link, the Worker address and the Turnstile key |
 | `data/catalog.js` | **Edit this** to add, remove or reword products |
-| `worker/inquiry-api.js` | The Worker that receives quote requests and saves them in D1 |
-| `worker/migrations/001_inquiries.sql` | The table for the requests (run once) |
+| `worker/inquiry-api.js` | The Worker: `POST` saves quote requests; `GET /catalog` and `GET /logo` are the public reads (see below) |
+| `worker/migrations/` | `001` inquiries, `002` site content tables, `003` inquiry workflow columns (run once), `004` seed (generated, safe to re-run) |
 
 ## Change the products or contact details
 1. Edit `data/catalog.js` or `data/site.js`. Leave a contact field empty to hide it.
@@ -24,7 +24,7 @@ The customer-facing site for **www.etchsignage.com**: fast, modern, free to run.
 3. Run `bash tools/tests/run-tests.sh`, then upload the folder again (see below).
 
 ## Go live (one time)
-1. **D1:** open the same D1 database the portal uses, Console, paste `worker/migrations/001_inquiries.sql`, run it.
+1. **D1:** open the same D1 database the portal uses, Console, and run these files from `worker/migrations/` in order: `001`, `002`, `003`, `004`.
 2. **Spam check (free):** Cloudflare dashboard, Turnstile, add a widget for `www.etchsignage.com`. Put the **site key** in `data/site.js` (`turnstileSiteKey`) and keep the **secret** for step 3.
 3. **Worker:** create a Worker named `etch-www-api`, paste `worker/inquiry-api.js`, add the D1 binding named `DB`, then add settings:
    - `TURNSTILE_SECRET` (secret) from step 2
@@ -35,6 +35,21 @@ The customer-facing site for **www.etchsignage.com**: fast, modern, free to run.
    Copy the Worker address into `inquiryUrl` in `data/site.js`.
 4. **Pages:** Cloudflare dashboard, Workers and Pages, create a Pages project by direct upload, upload the contents of `www/` **without the `worker/` folder**. Test on the `*.pages.dev` address: search, a product dialog, and send a test request (check the row in D1).
 5. **Switch the domain:** only after step 4 works. Remove `www.etchsignage.com` from the old host, then add it as a custom domain on the Pages project. Keep the old site's content until the new one is confirmed.
+
+## Public routes of the Worker
+| Route | What it returns | Cache |
+|---|---|---|
+| `GET /catalog` | Published products, the two home photos, contact details, `hasLogo`, and the **names** of active agents (for "Referred by") | Browsers keep it 10 minutes; `ETag` makes a repeat check cost a tiny 304 |
+| `GET /logo?s=64` | Logo 1 from the portal's Manage Logos at size 32, 64, 96, 192 (default) or 512. Only Google Drive pictures are ever fetched | Browsers keep it a day |
+| `POST /` | Saves a quote request. If "Referred by" matches an active agent's name the inquiry is assigned to that agent | never cached |
+
+Nothing private leaves through the public routes: no ids, emails, phone numbers or internal settings, and a test checks this. The website does not use `/catalog` and `/logo` yet (next batch): it still shows its built-in list.
+
+## Protect the API (free)
+The Cloudflare free plan allows 100,000 Worker requests a day for the **whole account** (portal, bot and website together), so keep this Worker behind a rule:
+1. Give it its own address: Worker, Settings, Domains and Routes, add custom domain `api.etchsignage.com`.
+2. Cloudflare dashboard for the domain, Security, WAF, Rate limiting rules: add a rule for hostname `api.etchsignage.com` that limits each visitor to a modest number of requests per 10 seconds. The free plan includes one rule; check the options it offers.
+3. Put the new address in `inquiryUrl` in `data/site.js` and add it to nothing else: `ALLOWED_ORIGINS` is about the website's own address, not the API's.
 
 If the quote form says "not switched on yet", `inquiryUrl` in `data/site.js` is still empty.
 
