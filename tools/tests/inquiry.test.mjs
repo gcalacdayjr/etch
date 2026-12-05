@@ -118,7 +118,10 @@ mockFetch({ 'script.test': async () => ({ ok: true, json: async () => ({ success
 r = await call({ ...good, image: png }, { env: { GAS_URL: 'https://script.test/exec' } });
 ok('picture is uploaded and its link is stored', r.res.status === 201 && r.json.imageSaved === true && r.db.log.inserts[0].a.includes('https://drive.test/file/1'));
 const up = JSON.parse(outside.find(o => o.url.includes('script.test')).opts.body);
-ok('upload goes to the Inquiries folder with the reference in the name', up.action === 'uploadFile' && up.data.subFolder === 'Inquiries' && /^Inquiry_INQ-/.test(up.data.fileName));
+ok('upload goes to www/Inquiries with the reference in the name', up.action === 'uploadFile' && JSON.stringify(up.data.folderPath) === '["www","Inquiries"]' && /^Inquiry_INQ-/.test(up.data.fileName));
+ok('no secret is sent while GAS_SECRET is not configured', up.secret === undefined);
+r = await call({ ...good, image: png }, { env: { GAS_URL: 'https://script.test/exec', GAS_SECRET: 'shared-secret' } });
+ok('the shared secret is sent to the file service once it is configured', JSON.parse(outside.filter(o => o.url.includes('script.test')).pop().opts.body).secret === 'shared-secret');
 mockFetch({ 'script.test': async () => { throw new Error('down'); } });
 r = await call({ ...good, image: png }, { env: { GAS_URL: 'https://script.test/exec' } });
 ok('if the upload fails the request is still saved (no lost lead), flagged imageSaved:false', r.res.status === 201 && r.json.imageSaved === false && r.db.log.inserts.length === 1);

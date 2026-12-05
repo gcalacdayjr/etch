@@ -319,7 +319,7 @@ async function handleUploadSignature(db, env, data) {
   const user = await verifyAccountPassword(db, data.userId, data.pass);
   if (!user) return { success: false, message: "Authentication failed." };
   if (env.GAS_URL) {
-    const gasRes = await proxyToGAS(env.GAS_URL, { action: 'uploadFile', data: { base64: data.image, fileName: user.username + "_Signature", subFolder: "Signatures" } });
+    const gasRes = await proxyToGAS(env, { action: 'uploadFile', data: { base64: data.image, fileName: user.username + "_Signature", subFolder: "Signatures" } });
     if (gasRes && gasRes.fileUrl) {
       await db.prepare("UPDATE accounts SET signature_url = ? WHERE id = ?").bind(gasRes.fileUrl, user.id).run();
       return { success: true };
@@ -333,7 +333,7 @@ async function handleUploadAvatar(db, env, data) {
   if (!user) return { success: false, message: "Authentication failed." };
   if (!env.GAS_URL) return { success: false, message: "GAS_URL not configured." };
 
-  const gasRes = await proxyToGAS(env.GAS_URL, {
+  const gasRes = await proxyToGAS(env, {
     action: 'uploadFile',
     data: { base64: data.image, fileName: user.username + "_Avatar", subFolder: "Avatars" }
   });
@@ -352,7 +352,7 @@ async function handleUploadLogo(db, env, data) {
   if (!env.GAS_URL) return { success: false, message: "GAS_URL not configured." };
 
   const fileName = data.key === 'logo1_url' ? 'Company_Logo1' : 'Company_Logo2';
-  const gasRes = await proxyToGAS(env.GAS_URL, {
+  const gasRes = await proxyToGAS(env, {
     action: 'uploadFile',
     data: { base64: data.image, fileName: fileName, subFolder: "Logos" }
   });
@@ -536,7 +536,7 @@ async function handleAddExpense(db, env, data, auth) {
 
     let receiptUrl = null;
     if (data.image) {
-      const gasRes = await proxyToGAS(env.GAS_URL, { action: 'uploadFile', data: { base64: data.image, fileName: `Receipt_${Date.now()}`, subFolder: data.projectName } });
+      const gasRes = await proxyToGAS(env, { action: 'uploadFile', data: { base64: data.image, fileName: `Receipt_${Date.now()}`, subFolder: data.projectName } });
       if (gasRes && gasRes.fileUrl) receiptUrl = gasRes.fileUrl;
     }
     const insertSql = `INSERT INTO project_ledger (id, project_id, type, description, amount, agent_name, agent_id, receipt_url, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`;
@@ -577,7 +577,7 @@ async function handleAddLedgerEntries(db, env, data, auth) {
 
       let receiptUrl = null;
       if (e.image) {
-        const gasRes = await proxyToGAS(env.GAS_URL, { action: 'uploadFile', data: { base64: e.image, fileName: `Receipt_${Date.now()}_${i}`, subFolder: data.projectName } });
+        const gasRes = await proxyToGAS(env, { action: 'uploadFile', data: { base64: e.image, fileName: `Receipt_${Date.now()}_${i}`, subFolder: data.projectName } });
         if (gasRes && gasRes.fileUrl) receiptUrl = gasRes.fileUrl;
       }
 
@@ -632,7 +632,7 @@ async function handleUpdateThumbnail(db, env, data, auth) {
   const proj = await db.prepare(`SELECT main_agent_id, co_agent_id FROM projects WHERE name = ?`).bind(data.projectName).first();
   if (!proj) return { success: false, message: "Project not found." };
   if (!canAccessProject(proj, auth)) return NOT_AUTHORIZED;
-  const gasRes = await proxyToGAS(env.GAS_URL, { action: 'uploadFile', data: { base64: data.fileData, fileName: "Thumb_" + data.projectName, subFolder: "Project Thumbnails" } });
+  const gasRes = await proxyToGAS(env, { action: 'uploadFile', data: { base64: data.fileData, fileName: "Thumb_" + data.projectName, subFolder: "Project Thumbnails" } });
   if (gasRes && gasRes.fileUrl) {
     await db.prepare(`UPDATE projects SET thumbnail_url = ? WHERE name = ?`).bind(gasRes.fileUrl, data.projectName).run();
     return { success: true, thumbnailUrl: gasRes.fileUrl };
@@ -897,9 +897,11 @@ async function handleDeleteDbCustomer(db, data) {
   } catch (e) { return { success: false, message: e.toString() }; }
 }
 
-async function proxyToGAS(gasUrl, originalPayload) {
+// Calls the shared Apps Script file service (shared/gas/code.gs). Sends the shared secret when GAS_SECRET is set.
+async function proxyToGAS(env, originalPayload) {
   try {
-    const response = await fetch(gasUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(originalPayload) });
+    const body = env.GAS_SECRET ? { ...originalPayload, secret: env.GAS_SECRET } : originalPayload;
+    const response = await fetch(env.GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
     return await response.json();
   } catch (e) { return null; }
 }

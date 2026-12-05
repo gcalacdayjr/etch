@@ -4,7 +4,7 @@
 // One route: POST / (JSON). Free-tier friendly: no storage service, no email service.
 // Variables / secrets (Worker settings):
 //   DB (D1 binding, required)   ALLOWED_ORIGINS (default https://www.etchsignage.com, comma separated)
-//   TURNSTILE_SECRET (spam check, strongly recommended)   GAS_URL (Apps Script uploader, for the reference picture)
+//   TURNSTILE_SECRET (spam check, strongly recommended)   GAS_URL + GAS_SECRET (the shared Apps Script file service, for the reference picture)
 //   PAGE_ACCESS_TOKEN + OWNER_PSID (optional Messenger alert)   IP_SALT (optional, any random text)
 // The validation below repeats www/js/lib/validate.js on purpose (the server never trusts the browser).
 // ==========================================================
@@ -135,7 +135,7 @@ async function uploadImage(env, dataUrl, ref) {
     const res = await fetch(env.GAS_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'uploadFile', data: { base64: dataUrl, fileName: 'Inquiry_' + ref, subFolder: 'Inquiries' } })
+      body: JSON.stringify({ action: 'uploadFile', data: { base64: dataUrl, fileName: 'Inquiry_' + ref, folderPath: ['www', 'Inquiries'] }, ...(env.GAS_SECRET ? { secret: env.GAS_SECRET } : {}) })
     });
     const data = await res.json();
     return data && data.fileUrl ? data.fileUrl : null;

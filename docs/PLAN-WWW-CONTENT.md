@@ -1,6 +1,6 @@
 # Plan: manage the website from the portal, shared files service, inquiries inbox
 
-Status: **planned, nothing built yet.** Decisions marked **D1..D7** have a recommended default; change any of them before Batch A starts.
+Status: **Batch A built (December 2026); B to F not started.** Decisions marked **D1..D7** have a recommended default; change any of them before Batch A starts.
 
 ## What we want
 1. A **Website** area for Superusers in the Agent portal to manage the product list, product pictures, the home page photos and the contact details shown on www.
@@ -41,7 +41,7 @@ Shared GAS (one Apps Script) <───────┘          tables: site_pro
 | D1 rows written | 100,000 per day | Inquiries and edits are tiny. |
 | Workers CPU | 10 ms per request | Catalog and inbox calls are simple queries. Keep image work in the browser, never in a Worker. |
 
-## Data model (migration `002`, run once in D1)
+## Data model (migrations `002` to `004` in `www/worker/migrations/`, built in Batch A)
 - `site_products`: `id`, `slug` (unique), `name`, `type`, `materials` (JSON text), `summary`, `description`, `sizes`, `details` (JSON), `keywords` (JSON), `featured`, `published`, `image_url`, `sort_order`, `updated_at`, `updated_by`.
 - `site_settings` (key, value): `hero_image_url`, `about_image_url`, `contact_phone`, `contact_email`, `contact_messenger`, `contact_facebook`, `catalog_version`.
 - `inquiries` gains: `assigned_agent_id`, `referred_agent_id`, `internal_notes`, `quotation_number`, `updated_at`. Status values: New, Contacted, Quoted, Won, Lost, Spam.
@@ -57,7 +57,7 @@ Shared GAS (one Apps Script) <───────┘          tables: site_pro
 ## Batches (each one is deployable and tested on its own)
 | Batch | What | Owner actions | Size |
 |---|---|---|---|
-| **A. Foundations** | Move GAS to `shared/gas/`, add the secret, `deleteFile`, `ping`; Agent and www Workers send the secret; migration `002` plus seed SQL; a shared `mediaUrl()` helper for picture links. Tests: GAS contract with mocks, migration shape. | Redeploy the Apps Script (new version), run migration `002` and the seed, later set `GAS_SECRET` in the Script Properties and in both Workers | M |
+| **A. Foundations (built)** | Move GAS to `shared/gas/`, add the secret, `deleteFile`, `ping`; Agent and www Workers send the secret; migration `002` plus seed SQL; a shared `mediaUrl()` helper for picture links. Tests: GAS contract with mocks, migration shape. | Redeploy the Apps Script (new version), run migration `002` and the seed, later set `GAS_SECRET` in the Script Properties and in both Workers | M |
 | **B. Public API** | `GET /catalog`, `GET /logo`, referrer list, cache headers, origin checks, referrer validation in the quote POST. Tests with mocked D1. | Deploy `etch-www-api`; add `api.etchsignage.com` and the free rate-limiting rule | M |
 | **C. Website on live data** | Catalog loader (cached copy, 4 second timeout, static fallback), "Referred by" dropdown, logo and favicon from `/logo`, home photos and contact info from settings, `og:image` from the logo. Update page tests. | Upload `www/` again | M |
 | **D. Website manager (Superuser)** | Portal actions and a full-screen manager: product list (reorder, show/hide, featured), edit screen with picture upload (shrunk in the browser to about 1200 px), photo slots, contact details, "Open website" link. Access-rule tests (Agents refused). | Deploy the Agent Worker and `Agent/` | L |

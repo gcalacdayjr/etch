@@ -106,3 +106,11 @@ See "Login and session" above for the rules, tests and deploy steps. Summary: si
 - **Rules:** no frameworks or CDN scripts; text from the catalog is inserted as text, never HTML; header and footer are repeated in all five pages (a test fails if they drift); a form rule changed in `validate.js` must change in the Worker too (a test runs both on 39 cases).
 - **Tests:** `tools/tests/www.test.mjs` (230 checks: page structure and accessibility, catalog data, search, form rules, page behaviour, speed budget) and `tools/tests/inquiry.test.mjs` (36 checks on the Worker).
 - **Not done / owner action:** see "Public website" in `docs/KNOWN-GAPS.md` (go-live steps, contact details, an inquiries screen in the portal, product photos).
+
+## Shared file service and website content tables (Batch A, December 2026)
+- **What:** `shared/gas/code.gs` is now the single Apps Script for all projects (moved from `Agent/GAS/`). New in it: a shared secret, `deleteFile` (only inside the shared folder), `ping`, nested `folderPath`, and the real file type kept (a JPEG is no longer labelled PNG). Both Workers send the secret when their `GAS_SECRET` setting exists. Contract and rollout: `shared/gas/README.md`.
+- **Database:** `www/worker/migrations/002_site_content.sql` (`site_products`, `site_settings`), `003_inquiries_workflow.sql` (assignment, notes, quotation link on `inquiries`), `004_seed_site_content.sql` (generated from `www/data/catalog.js` by `tools/seed-catalog.mjs`; safe to re-run, never overwrites later edits).
+- **Picture links:** `www/js/lib/media.js` (`mediaUrl`) gives Google-resized addresses; checked to match the portal's `formatImageUrl`.
+- **Nothing changes for visitors or staff yet.** These are the foundations for Batches B to F in `docs/PLAN-WWW-CONTENT.md`.
+- **Tests:** `gas.test.mjs` (24), `migrations.test.mjs` (24: runs every migration and the Worker's own SQL in SQLite), plus secret checks in `auth.test.mjs` and `inquiry.test.mjs`.
+- **Owner steps, in this order:** 1) deploy the new `code.gs` as a new version of the same deployment; 2) run `002`, `003`, `004` in the D1 console (after `001` if it has not run); 3) deploy the Agent Worker and `etch-www-api` (unchanged behaviour); 4) set `GAS_SECRET` in the script and in both Workers; 5) check a portal upload still works.

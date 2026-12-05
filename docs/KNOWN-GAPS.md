@@ -13,6 +13,7 @@ Things we know about and chose not to do yet. Nothing here is forgotten and noth
 | OA-1 | Run `Agent/worker/migrations/001_indexes_and_constraints.sql` in the D1 console (check for duplicate quotation numbers first, query is in the file) | Faster ledger/dashboard loading, and stops two people getting the same quotation number |
 | OA-2 | Set Worker secrets `SESSION_SECRET` and `FINANCE_API_KEY` before deploying the new Worker; give the same `FINANCE_API_KEY` to the master finance dashboard as `apiKey` | Without `SESSION_SECRET` nobody can log in; without the key the finance feed is refused |
 | OA-3 | Export the `accounts` table before the first deploy of hashed passwords | After a password is hashed, rolling the Worker back locks that user out |
+| OA-5 | Batch A steps, in order: deploy the new `shared/gas/code.gs` as a new version of the same Apps Script deployment; run website migrations `002`, `003`, `004` in D1 (after `001`); deploy the Agent Worker and `etch-www-api`; then set `GAS_SECRET` in the script and in both Workers (see `shared/gas/README.md`) | Closes the open file service and prepares the database for the website manager and inquiries inbox |
 | OA-4 | Upload the latest `Agent/` to Pages and hard-refresh twice (cache name is in `Agent/sw.js`) | Old phones keep old files until the service worker updates |
 
 ## Security
@@ -87,7 +88,7 @@ Things we know about and chose not to do yet. Nothing here is forgotten and noth
 ## Planned (written down, not started)
 | ID | What | Where |
 |---|---|---|
-| PLAN-1 | Website manager for Superusers, shared files service (one Apps Script for every project), Agent logo as the site's logo and favicon, "Referred by" from active users, inquiries inbox | `docs/PLAN-WWW-CONTENT.md` (Batches A to F) |
+| PLAN-1 | Website manager for Superusers, Agent logo as the site's logo and favicon, "Referred by" from active users, inquiries inbox | `docs/PLAN-WWW-CONTENT.md`. **Batch A is built** (shared file service, tables, seed). B to F are not started. |
 
 ## Product ideas (not started)
 | ID | Idea | Notes |

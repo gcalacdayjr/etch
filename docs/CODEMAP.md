@@ -411,13 +411,34 @@ Never open a whole file just to change one function. `~tok` is roughly bytes / 4
 
 </details>
 
-## Agent backend (Cloudflare Worker + D1 + Apps Script)
+## Shared services (used by every project)
 
 | file | lines | ~tok | what it is |
 |---|---:|---:|---|
-| `Agent/worker/URL_API.js` | 983 | 11671 | SECURITY: password hashing + signed session tokens (Web Crypto, no dependencies) Secrets (Worker environment): SESSION_SECRET (required), FINANCE_API_KEY (for the external finance feed) |
+| `shared/gas/code.gs` | 126 | 1211 | The ONE Google Apps Script file service for every Etch project (Agent portal, www website, bot). Workers call it with POST { action, data, secret }. It stores pictures and files under one Drive folder |
+
+<details><summary><code>shared/gas/code.gs</code></summary>
+
+- `EXTENSIONS {}` L10-11
+- `doPost()` L12-37
+- `jsonOut()` L38-44
+- `expectedSecret()` L45-48
+- `isAuthorized()` L49-59
+- `cleanSegment()` L60-63
+- `getOrCreateFolder()` L64-69
+- `resolveFolder()` L70-84
+- `saveBase64ToDrive()` L85-100
+- `isInsideRoot()` L101-118
+- `deleteFromDrive()` L119-126
+
+</details>
+
+## Agent backend (Cloudflare Worker + D1)
+
+| file | lines | ~tok | what it is |
+|---|---:|---:|---|
+| `Agent/worker/URL_API.js` | 985 | 11710 | SECURITY: password hashing + signed session tokens (Web Crypto, no dependencies) Secrets (Worker environment): SESSION_SECRET (required), FINANCE_API_KEY (for the external finance feed) |
 | `Agent/worker/migrations/001_indexes_and_constraints.sql` | 16 | 286 | Run once against the D1 database (Cloudflare dashboard > D1 > Console, or `wrangler d1 execute`). Safe to re-run: every statement uses IF NOT EXISTS. |
-| `Agent/GAS/code.gs` | 68 | 723 |  |
 
 <details><summary><code>Agent/worker/URL_API.js</code></summary>
 
@@ -470,9 +491,9 @@ Worker actions: `login -> handleLogin`, `getSession -> handleGetSession`, `updat
 - `handleEditQuotation()` L808-858
 - `handleGetCustomers()` L859-867
 - `handleSaveCustomer()` L868-890
-- `handleDeleteDbCustomer()` L891-899
-- `proxyToGAS()` L900-909
-- `handleProfessionalFinanceDashboard()` L910-983
+- `handleDeleteDbCustomer()` L891-900
+- `proxyToGAS()` L901-911
+- `handleProfessionalFinanceDashboard()` L912-985
 
 </details>
 
@@ -489,14 +510,6 @@ Worker actions: `login -> handleLogin`, `getSession -> handleGetSession`, `updat
 
 </details>
 
-<details><summary><code>Agent/GAS/code.gs</code></summary>
-
-- `doPost()` L3-33
-- `saveBase64ToDrive()` L34-59
-- `createQuotationPDF()` L60-68
-
-</details>
-
 ## Public website: customer-facing www site (own subdomain, no build step)
 
 | file | lines | ~tok | what it is |
@@ -507,6 +520,7 @@ Worker actions: `login -> handleLogin`, `getSession -> handleGetSession`, `updat
 | `www/products.html` | 103 | 1349 | Page: Products / ETCH Signage Trading |
 | `www/quote.html` | 133 | 2269 | Page: Request a quote / ETCH Signage Trading |
 | `www/css/styles.css` | 193 | 3786 | ETCH public site styles. Hand-written, no framework: tokens, base, header, hero, cards, filters, dialog, forms, footer. |
+| `www/js/lib/media.js` | 31 | 357 | Turns a Google Drive picture link (what the shared Apps Script returns) into a fast, resized image address. Pure function (window.EtchMedia in the browser, require() in tests). Other links pass through unchanged. |
 | `www/js/lib/search.js` | 141 | 1437 | Product search: forgiving text match (plurals, synonyms, one-letter typos and swapped letters) plus material / type filters. Pure functions with no page access, so the same file runs in the browser (window.EtchSearch) and in the tests. |
 | `www/js/lib/validate.js` | 91 | 1077 | Checks a quote request before it is sent. Pure functions (window.EtchValidate in the browser, require() in tests). The Worker (www/worker/inquiry-api.js) repeats these rules because it must never trust the browser. |
 | `www/js/home.js` | 15 | 161 | Home page: fills the "Popular signage" grid from the catalog (featured products first). |
@@ -515,8 +529,11 @@ Worker actions: `login -> handleLogin`, `getSession -> handleGetSession`, `updat
 | `www/js/site.js` | 75 | 1065 | Shared page helpers: current-page highlight, footer contact list, year, image fallback, and the product card used by both the home page and the products page. Loaded on every page after data/site.js. |
 | `www/data/catalog.js` | 120 | 1523 | The product list that search, the product page and the quote form all read. Owner: edit the text freely, add or remove entries, and keep each `slug` unique (it becomes the link). |
 | `www/data/site.js` | 24 | 262 | Business details and settings for the public site. Edit this file, nothing else, to change contact info. Anything left empty is simply hidden on the site. |
-| `www/worker/inquiry-api.js` | 219 | 2581 | Cloudflare Worker for the public website: receives quote requests from www/quote.html and stores them in D1. One route: POST / (JSON). Free-tier friendly: no storage service, no email service. |
+| `www/worker/inquiry-api.js` | 219 | 2604 | Cloudflare Worker for the public website: receives quote requests from www/quote.html and stores them in D1. One route: POST / (JSON). Free-tier friendly: no storage service, no email service. |
 | `www/worker/migrations/001_inquiries.sql` | 23 | 240 | Run once in the SAME D1 database the Agent portal uses (Cloudflare dashboard > D1 > Console). Safe to re-run. Stores quote requests from the public website. No personal data is returned by any public route. |
+| `www/worker/migrations/002_site_content.sql` | 28 | 326 | Website content managed from the portal (Superuser "Website" area). Run once in the SAME D1 database. Safe to re-run. Order for a fresh setup: 001_inquiries.sql, 002_site_content.sql, 003_inquiries_workflow.sql, 004_seed_site_content.sql |
+| `www/worker/migrations/003_inquiries_workflow.sql` | 8 | 150 | Lets staff work on website inquiries (assign, notes, link to a quotation). Needs 001_inquiries.sql first. RUN ONCE: SQLite cannot add a column twice. If the console says "duplicate column name", this file already ran. |
+| `www/worker/migrations/004_seed_site_content.sql` | 17 | 1712 | GENERATED by tools/seed-catalog.mjs from www/data/catalog.js. Do not edit by hand. Safe to re-run: existing rows are left alone, so edits made in the portal are never overwritten. |
 
 <details><summary><code>www/css/styles.css</code></summary>
 
@@ -558,6 +575,18 @@ Worker actions: `login -> handleLogin`, `getSession -> handleGetSession`, `updat
 
 - `idx_inquiries_ip_time` L22
 - `idx_inquiries_status_time` L23
+
+</details>
+
+<details><summary><code>www/worker/migrations/002_site_content.sql</code></summary>
+
+- `idx_site_products_order` L21-28
+
+</details>
+
+<details><summary><code>www/worker/migrations/003_inquiries_workflow.sql</code></summary>
+
+- `idx_inquiries_assigned` L8
 
 </details>
 
@@ -611,24 +640,26 @@ Worker actions: `login -> handleLogin`, `getSession -> handleGetSession`, `updat
 
 | file | lines | ~tok | what it is |
 |---|---:|---:|---|
-| `tools/tests/auth.test.mjs` | 231 | 4185 | Auth + access-rule tests for Agent/worker/URL_API.js with a mocked D1. Every "denied" case here is a rule from CLAUDE.md section 7d. |
-| `tools/tests/inquiry.test.mjs` | 148 | 2465 | Tests for the public inquiry Worker (www/worker/inquiry-api.js) with a mocked D1 and mocked outside calls. |
-| `tools/tests/run-tests.sh` | 70 | 823 |  |
+| `tools/tests/auth.test.mjs` | 245 | 4436 | Auth + access-rule tests for Agent/worker/URL_API.js with a mocked D1. Every "denied" case here is a rule from CLAUDE.md section 7d. |
+| `tools/tests/gas.test.mjs` | 104 | 1957 | Tests for the shared Apps Script (shared/gas/code.gs) using in-memory stand-ins for Drive and friends. |
+| `tools/tests/inquiry.test.mjs` | 151 | 2567 | Tests for the public inquiry Worker (www/worker/inquiry-api.js) with a mocked D1 and mocked outside calls. |
+| `tools/tests/migrations.test.mjs` | 74 | 1697 | Runs the real SQL migrations (and the SQL the inquiry Worker uses) against an in-memory SQLite, which is what D1 is. Catches typos, wrong column names and "not safe to re-run" mistakes before they reach the real database. |
+| `tools/tests/run-tests.sh` | 80 | 942 |  |
 | `tools/tests/shell.test.mjs` | 122 | 2242 | App shell behaviour in jsdom: profile page, + action sheet, avatars, dashboard filters and default view. Checks behaviour only. How it looks on a phone still needs a person. |
 | `tools/tests/surface.test.mjs` | 78 | 1241 | Structure safety net for refactors: loads the real index.html script list in jsdom and checks 1. every script loads without error, |
 | `tools/tests/ui.test.mjs` | 137 | 2025 | UI behaviour tests in jsdom (no real browser): toasts, dialogs, a11y helper, modal Escape/focus. This checks behaviour, not looks: a person still needs to look at the screens on a phone. |
 | `tools/tests/unit.test.mjs` | 98 | 1424 | Unit tests: browser helpers (globals.js) and Worker handlers with a mocked D1. |
-| `tools/tests/www.test.mjs` | 239 | 5539 | Public website (www/) tests: page structure, catalog data, search, the quote-form rules (browser and Worker agree), and page behaviour in jsdom. Looks still need a person on a phone. |
-| `tools/codemap.mjs` | 125 | 1852 | Generates docs/CODEMAP.md: every source file with size, purpose, and where each function / method / window starts. Why: a task can then read this one small file, find the exact function, and read only those lines |
+| `tools/tests/www.test.mjs` | 252 | 5969 | Public website (www/) tests: page structure, catalog data, search, the quote-form rules (browser and Worker agree), and page behaviour in jsdom. Looks still need a person on a phone. |
+| `tools/codemap.mjs` | 126 | 1865 | Generates docs/CODEMAP.md: every source file with size, purpose, and where each function / method / window starts. Why: a task can then read this one small file, find the exact function, and read only those lines |
 
 ## Docs
 
 | file | lines | ~tok | what it is |
 |---|---:|---:|---|
-| `CLAUDE.md` | 154 | 4531 |  |
+| `CLAUDE.md` | 156 | 4637 |  |
 | `README.md` | 37 | 706 |  |
-| `Agent/README.md` | 66 | 2565 |  |
-| `docs/FEATURES.md` | 108 | 4194 |  |
-| `docs/KNOWN-GAPS.md` | 99 | 2767 |  |
-| `docs/PLAN-WWW-CONTENT.md` | 75 | 2246 |  |
+| `Agent/README.md` | 66 | 2567 |  |
+| `docs/FEATURES.md` | 116 | 4586 |  |
+| `docs/KNOWN-GAPS.md` | 100 | 2874 |  |
+| `docs/PLAN-WWW-CONTENT.md` | 75 | 2264 |  |
 | `docs/STANDARDS.md` | 108 | 3151 |  |

@@ -12,6 +12,9 @@ while IFS= read -r f; do
   fi
 done < <(find Agent ai-messenger-bot www -name '*.js' -not -path '*/node_modules/*')
 
+# the shared Apps Script is .gs, which node does not know: check a .js copy
+cp shared/gas/code.gs /tmp/etch_gas_check.js && { node --check /tmp/etch_gas_check.js || { echo "FAIL syntax: shared/gas/code.gs"; fail=1; }; }
+
 echo "== file references =="
 for s in $(grep -o 'src="js/[^"]*"' Agent/index.html | sed 's/src="//;s/"//'); do
   [ -f "Agent/$s" ] || { echo "FAIL index.html references missing file: $s"; fail=1; }
@@ -46,6 +49,13 @@ fi
 
 echo "== unit =="
 node tools/tests/unit.test.mjs || fail=1
+echo "== shared Apps Script file service =="
+node tools/tests/gas.test.mjs || fail=1
+
+echo "== database migrations (real SQL in SQLite) =="
+NODE_NO_WARNINGS=1 node tools/tests/migrations.test.mjs || fail=1
+node tools/seed-catalog.mjs --check || fail=1
+
 echo "== public website inquiry Worker =="
 node tools/tests/inquiry.test.mjs || fail=1
 

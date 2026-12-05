@@ -122,6 +122,19 @@ ok('rules: control characters are stripped', V.validateInquiry(cases['control ch
 ok('rules: notes are capped at 2000', V.validateInquiry(cases['too long notes'], { today }).clean.notes.length === 2000);
 ok('picture rules', V.validateImage({ type: 'image/png', size: 1000 }) === null && !!V.validateImage({ type: 'application/pdf', size: 10 }) && !!V.validateImage({ type: 'image/jpeg', size: 6 * 1024 * 1024 }) && V.validateImage(null) === null);
 
+// ---------- picture links (shared with the portal's formatImageUrl) ----------
+const Media = require('../../www/js/lib/media.js');
+const ID = '1MRpXuKrbQ1-S5QLv-lDtPOnQ_nUCBtRu';
+ok('media: a Drive share link becomes a resized image address', Media.mediaUrl(`https://drive.google.com/file/d/${ID}/view?usp=drivesdk`, { w: 800 }) === `https://lh3.googleusercontent.com/d/${ID}=w800`);
+ok('media: open?id= and uc?id= links work too', Media.driveId(`https://drive.google.com/open?id=${ID}`) === ID && Media.driveId(`https://drive.google.com/uc?export=view&id=${ID}`) === ID);
+ok('media: an lh3 link can be resized again without stacking sizes', Media.mediaUrl(`https://lh3.googleusercontent.com/d/${ID}=w200`, { w: 640 }) === `https://lh3.googleusercontent.com/d/${ID}=w640`);
+ok('media: no width gives the plain image address', Media.mediaUrl(`https://drive.google.com/file/d/${ID}/view`) === `https://lh3.googleusercontent.com/d/${ID}`);
+ok('media: other addresses and empty values pass through safely', Media.mediaUrl('https://example.com/a.jpg', { w: 300 }) === 'https://example.com/a.jpg' && Media.mediaUrl('') === '' && Media.mediaUrl(null) === '');
+ok('media: width is capped', Media.mediaUrl(`https://drive.google.com/file/d/${ID}/view`, { w: 99999 }).endsWith('=w2000'));
+const agentFormat = new Function(/function formatImageUrl\(url\) \{[\s\S]*?\n\}/.exec(fs.readFileSync('Agent/js/globals.js', 'utf8'))[0] + '; return formatImageUrl;')();
+const sameLinks = [`https://drive.google.com/file/d/${ID}/view?usp=drivesdk`, `https://drive.google.com/file/d/${ID}/view`];
+ok('media: same result as the portal for the links Apps Script returns (no width)', sameLinks.every(u => Media.mediaUrl(u) === agentFormat(u)));
+
 // ---------- page behaviour in jsdom ----------
 class Loader extends ResourceLoader {
   fetch(url) {

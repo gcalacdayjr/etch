@@ -72,7 +72,8 @@ const row = (f, text) => { const s = stat(text); return { f, text, ...s }; };
 const groups = [
   ['Agent frontend: scripts, in the order index.html loads them (shared globals, order matters)', loadOrder.filter(exists)],
   ['Agent frontend: shell and styles', ['Agent/index.html', 'Agent/styles.css', 'Agent/sw.js'].filter(exists)],
-  ['Agent backend (Cloudflare Worker + D1 + Apps Script)', ['Agent/worker/URL_API.js', ...list('Agent/worker/migrations', /\.sql$/), 'Agent/GAS/code.gs'].filter(exists)],
+  ['Shared services (used by every project)', ['shared/gas/code.gs'].filter(exists)],
+  ['Agent backend (Cloudflare Worker + D1)', ['Agent/worker/URL_API.js', ...list('Agent/worker/migrations', /\.sql$/)].filter(exists)],
   ['Public website: customer-facing www site (own subdomain, no build step)', [...list('www', /\.html$/), 'www/css/styles.css', ...list('www/js/lib', /\.js$/), ...list('www/js', /\.js$/), ...list('www/data', /\.js$/), 'www/worker/inquiry-api.js', ...list('www/worker/migrations', /\.sql$/)].filter(exists)],
   ['Messenger bot (separate Worker)', ['ai-messenger-bot/src/index.js', ...['webhook', 'ai', 'messenger', 'state'].flatMap(d => list(`ai-messenger-bot/src/modules/${d}`, /\.js$/))].filter(exists)],
   ['Tests and tools', [...list('tools/tests', /\.(mjs|sh)$/), 'tools/codemap.mjs'].filter(exists)],

@@ -227,5 +227,19 @@ const demoted = { ...legacyUser, id: 's1', role: 'Agent' };
 r = await call({ ...env, DB: mockDb([{ match: 'FROM accounts WHERE id', kind: 'first', result: demoted }, { match: "role = 'Agent'", kind: 'all', result: { results: [] } }]) }, 'getSession', {}, superTok);
 ok('getSession re-reads the role from the database (demotion takes effect)', r.success && r.role === 'Agent');
 
+// ---------- shared Apps Script calls carry the shared secret ----------
+{
+  const calls = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, opts) => { calls.push({ url: String(url), body: JSON.parse(opts.body) }); return { json: async () => ({ success: true, fileUrl: 'https://drive.test/f/1' }) }; };
+  const logoDb = mockDb([]);
+  const logo = (extra) => call({ ...env, DB: logoDb, GAS_URL: 'https://gas.test/exec', ...extra }, 'uploadLogo', { key: 'logo1_url', image: 'data:image/png;base64,AAAA' }, superTok);
+  r = await logo({});
+  ok('file calls work without a secret while GAS_SECRET is not configured', r.success === true && calls[0].url === 'https://gas.test/exec' && calls[0].body.secret === undefined);
+  r = await logo({ GAS_SECRET: 'shared-secret' });
+  ok('once GAS_SECRET is configured it is sent with every file call', r.success === true && calls[1].body.secret === 'shared-secret' && calls[1].body.action === 'uploadFile');
+  globalThis.fetch = realFetch;
+}
+
 console.log(`${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

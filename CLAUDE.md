@@ -3,6 +3,7 @@
 Always read sections 1, 2, 2a, 2b, 3, 6. Standards (UI/UX, install, layout, data safety, security, testing) live in `docs/STANDARDS.md`: run `grep -n "^## " docs/STANDARDS.md` and read only the section the task touches.
 | Task touches | Read |
 |---|---|
+| Pictures and files (Apps Script) | `shared/gas/README.md` |
 | The public website (www/) | `www/README.md`, then `docs/FEATURES.md` "Public website" |
 | Parked work and known gaps | `docs/KNOWN-GAPS.md` |
 | Planned next work (website manager, inquiries inbox, shared Apps Script) | `docs/PLAN-WWW-CONTENT.md` |
@@ -97,7 +98,7 @@ Deploy order: D1 migration, then Worker, then site files, so a new page never ca
 | Area | Files | Owns |
 |---|---|---|
 | Agent API | `Agent/worker/URL_API.js`, `worker/migrations/` | all actions (router switch), D1 tables accounts, app_config, customers, projects, project_ledger, quotations, quotation_items |
-| Agent files | `Agent/GAS/code.gs` | Drive uploads (signatures, logos, thumbnails, receipts) |
+| Shared services | `shared/gas/code.gs`, `shared/gas/README.md` | the ONE Apps Script file service for every project (uploads, delete, secret); contract in its README |
 | Agent shell | `index.html`, `styles.css`, `sw.js`, `js/globals.js`, `feedback.js`, `a11y.js`, `router.js`, `ui.js`, `privacy.js` | layout, config/session helpers, toasts/dialogs, accessibility, hash router, windows/menus/profile page/+ sheet, amount hiding |
 | Agent windows (markup) | `js/components.js`, `js/modals/<feature>.js` (quotation, soa, project, finance, account, common, ledger, ledger-sheet, customer), `js/components-mount.js` | all modal/window HTML, registered then mounted before other scripts run |
 | Agent sign-in | `js/auth.js`, `js/account.js` | login, session restore, logout; account settings forms |
@@ -107,7 +108,7 @@ Deploy order: D1 migration, then Worker, then site files, so a new page never ca
 | Agent unused | `js/pwa.js` | legacy blob manifest/SW generator, not loaded |
 | Public website | `www/*.html`, `css/styles.css`, `js/` (`site.js`, `home.js`, `products-page.js`, `quote-page.js`, `lib/search.js`, `lib/validate.js`), `data/site.js`, `data/catalog.js`, `worker/inquiry-api.js`, `worker/migrations/` | customer pages, product search, quote form, inquiry Worker (table `inquiries`) |
 | Messenger bot | `ai-messenger-bot/src/index.js`, `modules/webhook`, `ai`, `messenger`, `state`, `wrangler.toml` | webhook, Gemini reply + pricing prompt, Send API, KV pause/history |
-| Tests and tools | `tools/codemap.mjs`, `tools/tests/run-tests.sh`, `unit.test.mjs`, `auth.test.mjs`, `ui.test.mjs`, `shell.test.mjs`, `surface.test.mjs`, `www.test.mjs`, `inquiry.test.mjs` | syntax, file references, shell ids, no native dialogs, helpers, mocked-Worker handlers, access rules, jsdom UI + shell behaviour |
+| Tests and tools | `tools/codemap.mjs`, `tools/tests/run-tests.sh`, `unit.test.mjs`, `auth.test.mjs`, `ui.test.mjs`, `shell.test.mjs`, `surface.test.mjs`, `www.test.mjs`, `inquiry.test.mjs`, `gas.test.mjs`, `migrations.test.mjs` | syntax, file references, shell ids, no native dialogs, helpers, mocked-Worker handlers, access rules, jsdom UI + shell behaviour |
 | Docs | `README.md`, `CLAUDE.md`, `docs/FEATURES.md`, `docs/STANDARDS.md`, `Agent/README.md` | working agreement, method, features, standards, Agent architecture |
 
 ## 7b. Where to look for a feature
@@ -145,6 +146,7 @@ Rule: the UI hides what a role cannot do, the backend refuses it. Every row here
 
 ## 8. Recent changes (newest last; details in docs/FEATURES.md)
 - 2026-11: hardening pass (escaping, UTC dates, network-first SW, SOA wiring, atomic batches, fixed costs superuser-only, D1 migration 001).
+- 2026-12: Batch A of `docs/PLAN-WWW-CONTENT.md`: shared Apps Script moved to `shared/gas/` with a secret, `deleteFile`, `ping`; migrations 002 to 004 (site content tables, inquiry workflow columns, seed); `mediaUrl` helper. No visible change yet.
 - 2026-12: public website `www/` (home, product search, quote form, privacy, inquiry Worker + `inquiries` table) and `docs/KNOWN-GAPS.md` for parked work. Not live until the owner steps in `www/README.md` are done.
 - 2026-11: monolith split for cheaper updates: `components.js` (78 KB) became a registry plus `js/modals/<feature>.js`; `ui.js`, `ledger.js`, `dashboard.js` split by feature; code map, size budget and structure snapshot tests added (cache `etch-system-v7`). Behaviour unchanged: all 249 element ids and all global functions verified identical.
 - 2026-11: UI/UX batch 3: screen-fit (`100dvh`), new tab bar (Home, Quotes, +, Statements, Profile) with + action sheet, full-screen profile page, one summary header instead of four cards, Filters sheet, more full-screen windows on phones (cache `etch-system-v6`).
