@@ -19,33 +19,63 @@
         return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     }
 
-    // ---------- lists ----------
-    const materials = [];
-    catalog.forEach(p => (p.materials || []).forEach(m => { if (!materials.includes(m)) materials.push(m); }));
+    // ---------- lists (built-in first, live when it arrives) ----------
     function fillSelect(sel, items, placeholder) {
+        const keep = sel.value;
         sel.textContent = '';
         sel.append(el('option', { value: '' }, placeholder));
         for (const [value, label] of items) sel.append(el('option', { value }, label));
         sel.append(el('option', { value: V.OTHER }, 'Something else / not listed'));
+        if ([...sel.options].some(o => o.value === keep)) sel.value = keep;
     }
-    fillSelect($('product'), catalog.map(p => [p.name, p.name]), 'Choose a product');
-    fillSelect($('material'), materials.map(m => [m, m]), 'Choose a material');
-
-    const q = new URLSearchParams(location.search);
-    const wanted = catalog.find(p => p.slug === q.get('product'));
-    if (wanted) {
-        $('product').value = wanted.name;
-        if ((wanted.materials || []).length === 1) $('material').value = wanted.materials[0];
-    }
-    if (materials.includes(q.get('material'))) $('material').value = q.get('material');
 
     function toggleOther() {
         $('productOther-wrap').hidden = $('product').value !== V.OTHER;
         $('materialOther-wrap').hidden = $('material').value !== V.OTHER;
     }
+
+    // "Referred by": the names of active agents as a list. Without a list (offline, or nobody set up) it stays a text box.
+    function setReferrers(names) {
+        if (!names.length) return;
+        let field = $('referredBy');
+        const typed = field.tagName === 'SELECT' ? field.value : field.value.trim();
+        if (field.tagName !== 'SELECT') {
+            const sel = el('select', { id: 'referredBy', name: 'referredBy' });
+            field.replaceWith(sel);
+            field = sel;
+        }
+        field.textContent = '';
+        field.append(el('option', { value: '' }, 'Nobody / not sure'));
+        for (const n of names) field.append(el('option', { value: n }, n));
+        const match = [...field.options].find(o => o.value.toLowerCase() === typed.toLowerCase());
+        if (match) field.value = match.value;
+        const help = $('referredBy-help');
+        if (help) help.hidden = false;
+    }
+
+    const q = new URLSearchParams(location.search);
+    let prefilled = false;
+    window.EtchCatalog.subscribe(function (data) {
+        const catalog = data.products || [];
+        const materials = [];
+        catalog.forEach(p => (p.materials || []).forEach(m => { if (!materials.includes(m)) materials.push(m); }));
+        fillSelect($('product'), catalog.map(p => [p.name, p.name]), 'Choose a product');
+        fillSelect($('material'), materials.map(m => [m, m]), 'Choose a material');
+
+        if (!prefilled) { // a link from a product ("Get a quote"): choose that product once it is known
+            const wanted = catalog.find(p => p.slug === q.get('product'));
+            if (wanted) {
+                $('product').value = wanted.name;
+                if ((wanted.materials || []).length === 1) $('material').value = wanted.materials[0];
+            }
+            if (materials.includes(q.get('material'))) $('material').value = q.get('material');
+            if (wanted || data.source === 'live') prefilled = true;
+        }
+        setReferrers(data.referrers || []);
+        toggleOther();
+    });
     $('product').addEventListener('change', toggleOther);
     $('material').addEventListener('change', toggleOther);
-    toggleOther();
     $('deliveryDate').min = localToday();
 
     // ---------- errors ----------

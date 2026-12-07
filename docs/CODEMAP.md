@@ -514,21 +514,22 @@ Worker actions: `login -> handleLogin`, `getSession -> handleGetSession`, `updat
 
 | file | lines | ~tok | what it is |
 |---|---:|---:|---|
-| `www/404.html` | 73 | 957 | Page: Page not found / ETCH Signage Trading |
-| `www/index.html` | 162 | 2634 | Page: ETCH Signage Trading / Signage maker and installer in Valenzuela City |
-| `www/privacy.html` | 83 | 1144 | Page: Privacy notice / ETCH Signage Trading |
-| `www/products.html` | 103 | 1349 | Page: Products / ETCH Signage Trading |
-| `www/quote.html` | 133 | 2269 | Page: Request a quote / ETCH Signage Trading |
-| `www/css/styles.css` | 193 | 3786 | ETCH public site styles. Hand-written, no framework: tokens, base, header, hero, cards, filters, dialog, forms, footer. |
+| `www/404.html` | 76 | 1013 | Page: Page not found / ETCH Signage Trading |
+| `www/index.html` | 164 | 2689 | Page: ETCH Signage Trading / Signage maker and installer in Valenzuela City |
+| `www/privacy.html` | 86 | 1200 | Page: Privacy notice / ETCH Signage Trading |
+| `www/products.html` | 107 | 1434 | Page: Products / ETCH Signage Trading |
+| `www/quote.html` | 136 | 2350 | Page: Request a quote / ETCH Signage Trading |
+| `www/css/styles.css` | 197 | 3878 | ETCH public site styles. Hand-written, no framework: tokens, base, header, hero, cards, filters, dialog, forms, footer. |
 | `www/js/lib/media.js` | 31 | 357 | Turns a Google Drive picture link (what the shared Apps Script returns) into a fast, resized image address. Pure function (window.EtchMedia in the browser, require() in tests). Other links pass through unchanged. |
 | `www/js/lib/search.js` | 141 | 1437 | Product search: forgiving text match (plurals, synonyms, one-letter typos and swapped letters) plus material / type filters. Pure functions with no page access, so the same file runs in the browser (window.EtchSearch) and in the tests. |
 | `www/js/lib/validate.js` | 91 | 1077 | Checks a quote request before it is sent. Pure functions (window.EtchValidate in the browser, require() in tests). The Worker (www/worker/inquiry-api.js) repeats these rules because it must never trust the browser. |
-| `www/js/home.js` | 15 | 161 | Home page: fills the "Popular signage" grid from the catalog (featured products first). |
-| `www/js/products-page.js` | 111 | 1425 | Products page: live search, material/type filters, results grid, and the product details dialog. State lives in the address (?q=&material=&type=, #product-slug) so every view can be shared or bookmarked. |
-| `www/js/quote-page.js` | 167 | 2221 | Quote request form: fills the product/material lists from the catalog, checks the answers (lib/validate.js), shrinks the reference picture, and sends everything to the inquiry Worker (www/worker/inquiry-api.js). |
-| `www/js/site.js` | 75 | 1065 | Shared page helpers: current-page highlight, footer contact list, year, image fallback, and the product card used by both the home page and the products page. Loaded on every page after data/site.js. |
+| `www/js/catalog-loader.js` | 106 | 1345 | Gives every page the product list, photos, contact details and referrer names. Shows the built-in list (data/catalog.js) or the last saved copy INSTANTLY, then quietly swaps in the live |
+| `www/js/home.js` | 19 | 188 | Home page: fills the "Popular signage" grid (featured products first). Re-runs when live data arrives. |
+| `www/js/products-page.js` | 139 | 1779 | Products page: live search, material/type filters, results grid, and the product details dialog. State lives in the address (?q=&material=&type=, #product-slug) so every view can be shared or bookmarked. |
+| `www/js/quote-page.js` | 197 | 2595 | Quote request form: fills the product/material lists from the catalog, checks the answers (lib/validate.js), shrinks the reference picture, and sends everything to the inquiry Worker (www/worker/inquiry-api.js). |
+| `www/js/site.js` | 122 | 1739 | Shared page helpers: current-page highlight, footer contact list, year, image fallback, logo and favicon, home photos, and the product card used by the home page and the products page. |
 | `www/data/catalog.js` | 120 | 1523 | The product list that search, the product page and the quote form all read. Owner: edit the text freely, add or remove entries, and keep each `slug` unique (it becomes the link). |
-| `www/data/site.js` | 24 | 262 | Business details and settings for the public site. Edit this file, nothing else, to change contact info. Anything left empty is simply hidden on the site. |
+| `www/data/site.js` | 27 | 351 | Business details and settings for the public site. Edit this file, nothing else, to change contact info. Anything left empty is simply hidden on the site. |
 | `www/worker/inquiry-api.js` | 341 | 4260 | Cloudflare Worker for the public website. Routes: POST /          quote request from www/quote.html, saved in D1 (inquiries) |
 | `www/worker/migrations/001_inquiries.sql` | 23 | 240 | Run once in the SAME D1 database the Agent portal uses (Cloudflare dashboard > D1 > Console). Safe to re-run. Stores quote requests from the public website. No personal data is returned by any public route. |
 | `www/worker/migrations/002_site_content.sql` | 28 | 326 | Website content managed from the portal (Superuser "Website" area). Run once in the SAME D1 database. Safe to re-run. Order for a fresh setup: 001_inquiries.sql, 002_site_content.sql, 003_inquiries_workflow.sql, 004_seed_site_content.sql |
@@ -539,18 +540,18 @@ Worker actions: `login -> handleLogin`, `getSession -> handleGetSession`, `updat
 
 - `/* Tokens */` L2-28
 - `/* Base */` L29-53
-- `/* Header */` L54-65
-- `/* Buttons */` L66-74
-- `/* Hero */` L75-88
-- `/* Trust strip */` L89-93
-- `/* Steps */` L94-100
-- `/* Product cards */` L101-123
-- `/* Filters */` L124-136
-- `/* Dialog */` L137-145
-- `/* About + FAQ */` L146-155
-- `/* Forms */` L156-181
-- `/* Footer */` L182-189
-- `/* Small screens + motion + print */` L190-193
+- `/* Header */` L54-67
+- `/* Buttons */` L68-76
+- `/* Hero */` L77-90
+- `/* Trust strip */` L91-95
+- `/* Steps */` L96-102
+- `/* Product cards */` L103-125
+- `/* Filters */` L126-138
+- `/* Dialog */` L139-147
+- `/* About + FAQ */` L148-157
+- `/* Forms */` L158-183
+- `/* Footer */` L184-193
+- `/* Small screens + motion + print */` L194-197
 
 </details>
 
@@ -653,23 +654,24 @@ Worker actions: `login -> handleLogin`, `getSession -> handleGetSession`, `updat
 | `tools/tests/gas.test.mjs` | 104 | 1957 | Tests for the shared Apps Script (shared/gas/code.gs) using in-memory stand-ins for Drive and friends. |
 | `tools/tests/inquiry.test.mjs` | 181 | 3294 | Tests for the public inquiry Worker (www/worker/inquiry-api.js) with a mocked D1 and mocked outside calls. |
 | `tools/tests/migrations.test.mjs` | 93 | 2194 | Runs the real SQL migrations (and the SQL the inquiry Worker uses) against an in-memory SQLite, which is what D1 is. Catches typos, wrong column names and "not safe to re-run" mistakes before they reach the real database. |
-| `tools/tests/run-tests.sh` | 83 | 970 |  |
+| `tools/tests/run-tests.sh` | 85 | 1002 |  |
 | `tools/tests/shell.test.mjs` | 122 | 2242 | App shell behaviour in jsdom: profile page, + action sheet, avatars, dashboard filters and default view. Checks behaviour only. How it looks on a phone still needs a person. |
 | `tools/tests/surface.test.mjs` | 78 | 1241 | Structure safety net for refactors: loads the real index.html script list in jsdom and checks 1. every script loads without error, |
 | `tools/tests/ui.test.mjs` | 137 | 2025 | UI behaviour tests in jsdom (no real browser): toasts, dialogs, a11y helper, modal Escape/focus. This checks behaviour, not looks: a person still needs to look at the screens on a phone. |
 | `tools/tests/unit.test.mjs` | 98 | 1424 | Unit tests: browser helpers (globals.js) and Worker handlers with a mocked D1. |
 | `tools/tests/www-api.test.mjs` | 122 | 2492 | Tests for the public read routes of the website Worker: GET /catalog and GET /logo (mocked D1 and mocked Google). |
-| `tools/tests/www.test.mjs` | 252 | 5969 | Public website (www/) tests: page structure, catalog data, search, the quote-form rules (browser and Worker agree), and page behaviour in jsdom. Looks still need a person on a phone. |
+| `tools/tests/www-live.test.mjs` | 171 | 4471 | Website pages with LIVE data: the built-in list shows first, then the Worker's list swaps in. Also covers what happens when the live data is slow, broken, empty, malicious or already saved in the browser. |
+| `tools/tests/www.test.mjs` | 255 | 6022 | Public website (www/) tests: page structure, catalog data, search, the quote-form rules (browser and Worker agree), and page behaviour in jsdom. Looks still need a person on a phone. |
 | `tools/codemap.mjs` | 126 | 1865 | Generates docs/CODEMAP.md: every source file with size, purpose, and where each function / method / window starts. Why: a task can then read this one small file, find the exact function, and read only those lines |
 
 ## Docs
 
 | file | lines | ~tok | what it is |
 |---|---:|---:|---|
-| `CLAUDE.md` | 157 | 4707 |  |
+| `CLAUDE.md` | 158 | 4787 |  |
 | `README.md` | 37 | 706 |  |
 | `Agent/README.md` | 66 | 2567 |  |
-| `docs/FEATURES.md` | 126 | 5070 |  |
-| `docs/KNOWN-GAPS.md` | 101 | 2957 |  |
-| `docs/PLAN-WWW-CONTENT.md` | 75 | 2268 |  |
+| `docs/FEATURES.md` | 136 | 5515 |  |
+| `docs/KNOWN-GAPS.md` | 102 | 3057 |  |
+| `docs/PLAN-WWW-CONTENT.md` | 75 | 2270 |  |
 | `docs/STANDARDS.md` | 108 | 3151 |  |

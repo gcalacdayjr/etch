@@ -241,10 +241,13 @@ ok('quote: failed spam check gets a message', /spam check/.test($('form-banner')
 
 // ---------- size budget: fast by design ----------
 const sizeOf = (f) => fs.statSync(path.join(WWW, f)).size;
-const jsCss = ['css/styles.css', ...fs.readdirSync(path.join(WWW, 'js')).filter(f => f.endsWith('.js')).map(f => 'js/' + f), 'js/lib/search.js', 'js/lib/validate.js', 'data/site.js', 'data/catalog.js'];
-const uniq = [...new Set(jsCss)];
-const total = uniq.reduce((s, f) => s + sizeOf(f), 0);
-ok('speed budget: all CSS + JS + data together stay under 60 KB (before compression)', total < 60 * 1024, `${total} bytes`);
+// what a visitor actually downloads for a page: the page itself + its CSS + its scripts (before compression, which cuts it by about two thirds)
+const weight = (page) => {
+  const html = read(page);
+  const files = [...html.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]).concat([...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(m => m[1]));
+  return sizeOf(page) + files.reduce((sum, f) => sum + sizeOf(f), 0);
+};
+ok('speed budget: every page downloads under 64 KB in total before compression (page + CSS + scripts)', pages.every(p => weight(p) < 64 * 1024), pages.map(p => p + ':' + weight(p)).join(' '));
 ok('speed budget: each page stays under 16 KB', pages.every(p => sizeOf(p) < 16 * 1024), pages.map(p => p + ':' + sizeOf(p)).join(' '));
 ok('speed budget: no third-party code is bundled (no frameworks, no CDN scripts)', !/cdn\.|unpkg|jsdelivr|tailwind|jquery|bootstrap/i.test(allText + read('js/site.js') + read('js/quote-page.js').replace('challenges.cloudflare.com', '')));
 

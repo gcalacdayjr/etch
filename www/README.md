@@ -43,7 +43,13 @@ The customer-facing site for **www.etchsignage.com**: fast, modern, free to run.
 | `GET /logo?s=64` | Logo 1 from the portal's Manage Logos at size 32, 64, 96, 192 (default) or 512. Only Google Drive pictures are ever fetched | Browsers keep it a day |
 | `POST /` | Saves a quote request. If "Referred by" matches an active agent's name the inquiry is assigned to that agent | never cached |
 
-Nothing private leaves through the public routes: no ids, emails, phone numbers or internal settings, and a test checks this. The website does not use `/catalog` and `/logo` yet (next batch): it still shows its built-in list.
+Nothing private leaves through the public routes: no ids, emails, phone numbers or internal settings, and a test checks this. Every page uses them (see below). The built-in `data/catalog.js` stays as the fallback.
+
+## How the pages use live data
+- Each page shows the built-in list (or the copy saved in the visitor's browser) **instantly**, then swaps in the live list from `GET /catalog`. If the Worker is slow, down or returns something unusable, the site simply keeps what it has. A saved copy younger than 10 minutes is used with no request at all.
+- From the live data: the product list and filters, the two home photos, the footer contact details, the logo (header, footer, favicon and home-screen icon) and the "Referred by" list of active agents. With no agents on the list it stays a plain text box.
+- Safety: only `https` pictures and links are accepted, phone numbers and emails are cleaned, a bad product is dropped on its own, and an empty live product list keeps the built-in products. Search engines and social previews still see the built-in favicon and home photo (they do not run the page script).
+- `inquiryUrl` in `data/site.js` is the one address for all of it.
 
 ## Protect the API (free)
 The Cloudflare free plan allows 100,000 Worker requests a day for the **whole account** (portal, bot and website together), so keep this Worker behind a rule:

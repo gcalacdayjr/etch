@@ -124,3 +124,13 @@ See "Login and session" above for the rules, tests and deploy steps. Summary: si
 - **Tests:** `www-api.test.mjs` (33), more in `inquiry.test.mjs` (47), and `migrations.test.mjs` (31) now runs the Worker's real SQL against the real tables.
 - **Not changed yet:** the website pages still use their built-in catalog and a typed "Referred by" box (Batch C).
 - **Owner steps:** run `002`, `003`, `004` (Batch A steps) first; deploy `etch-www-api`; give it `api.etchsignage.com` and the free rate-limiting rule (`www/README.md`, "Protect the API"); open `https://<worker address>/catalog` to see the live JSON.
+
+## Website on live data (Batch C, December 2026)
+- **What:** every page reads `GET /catalog` through `www/js/catalog-loader.js` (`EtchCatalog.subscribe`). Pages: `home.js`, `products-page.js`, `quote-page.js` re-render whenever newer data arrives; `site.js` applies photos, contact details, logo and favicon.
+- **Speed and safety:** built-in list (or the browser's saved copy, key `etch_catalog_v1`) first, live swap-in after, 4 second timeout, saved copy used without a request for 10 minutes. Anything bad is ignored: non-https pictures and links, malformed products, unusable replies. An empty live product list keeps the built-in products.
+- **Referred by:** a dropdown of active agents' names ("Nobody / not sure" first); a typed name entered before the list arrives is kept if it matches. No agents means the old text box. The chosen name is what the Worker uses to assign the inquiry.
+- **Logo:** the portal's logo 1 (`/logo`) becomes the header mark, footer logo, favicon and home-screen icon, and falls back to the "E" mark if it fails to load.
+- **Pictures:** Drive links become Google-resized addresses (`=w1000` hero, `=w900` about, `=w640` cards, `=w800` dialog) and the static home photos were switched to resized addresses too.
+- **Rules:** `inquiryUrl` in `www/data/site.js` is the only address; live text is always inserted as text; per-page download budget is 64 KB before compression (`www.test.mjs`).
+- **Tests:** `www-live.test.mjs` (49: parsing, safety, fallback, timeout, saved copy, logo, referrers, every page), `www.test.mjs` (246, budget now measured per page).
+- **Owner steps:** deploy the Worker (Batch B) and set `inquiryUrl` in `www/data/site.js` to its address, then upload `www/` to Pages. Nothing changes for visitors until `inquiryUrl` is set.

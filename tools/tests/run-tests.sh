@@ -75,6 +75,8 @@ if [ -d tools/tests/node_modules/jsdom ]; then
   node tools/tests/shell.test.mjs || fail=1
   echo "== public website (pages, catalog, search, form, speed budget) =="
   node tools/tests/www.test.mjs || fail=1
+  echo "== public website with live data (loader, fallback, logo, referrers) =="
+  node tools/tests/www-live.test.mjs || fail=1
   echo "== structure (scripts load, globals, ids, inline handlers) =="
   node tools/tests/surface.test.mjs || fail=1
 fi

@@ -15,6 +15,7 @@ Things we know about and chose not to do yet. Nothing here is forgotten and noth
 | OA-3 | Export the `accounts` table before the first deploy of hashed passwords | After a password is hashed, rolling the Worker back locks that user out |
 | OA-5 | Batch A steps, in order: deploy the new `shared/gas/code.gs` as a new version of the same Apps Script deployment; run website migrations `002`, `003`, `004` in D1 (after `001`); deploy the Agent Worker and `etch-www-api`; then set `GAS_SECRET` in the script and in both Workers (see `shared/gas/README.md`) | Closes the open file service and prepares the database for the website manager and inquiries inbox |
 | OA-6 | Batch B steps: deploy `etch-www-api`, give it `api.etchsignage.com`, add the free rate-limiting rule (`www/README.md`, "Protect the API"), open `/catalog` on it to check the JSON | The public reads are live; the account-wide 100,000 requests a day is protected |
+| OA-7 | Batch C step: set `inquiryUrl` in `www/data/site.js` to the Worker address and upload `www/` again. Until then the site shows only its built-in list | The live catalog, logo, photos, contact details and agent list switch on |
 | OA-4 | Upload the latest `Agent/` to Pages and hard-refresh twice (cache name is in `Agent/sw.js`) | Old phones keep old files until the service worker updates |
 
 ## Security
@@ -78,7 +79,7 @@ Things we know about and chose not to do yet. Nothing here is forgotten and noth
 | WEB-4 | Without `TURNSTILE_SECRET` the form relies only on a hidden field and 5 requests per hour per address | Spam can get through | Create the free Turnstile widget and set the secret (step 2 and 3 in the README) | S | H |
 | WEB-5 | Product descriptions are drafts written from what the chat bot and portal say (materials, 1 to 2 week lead time, 3 mm / 1 mm standard thickness) | Wording may not match how the business describes its products | Owner reviews `www/data/catalog.js` | S | H |
 | WEB-6 | No product photos. Cards show a coloured tile. The two photos on the home page are hotlinked from Google Drive | Photos make the catalog much more convincing; Drive links are slow and can break | Add real photos as files (compressed WebP or JPEG) and set `image` per product | M | M |
-| WEB-7 | The old site's "Referred by" list is a free-text box here | Referrers are not validated | Optional dropdown from the portal's agent list through a small public Worker route | S | L |
+| WEB-14 | Search engines and social previews still use the built-in favicon and the home photo, because they do not run the page script | The portal logo does not show in Google results or link previews | Once the API address is final, point the static `<link rel="icon">` and `og:image` in all five pages at `/logo` (needs a short tracked change in the HTML) | S | M |
 | WEB-8 | Privacy notice is a plain-language draft | May not meet Philippine Data Privacy Act requirements | Have it reviewed by someone qualified before relying on it | S | M |
 | WEB-9 | No analytics | No idea which searches fail or which products people open | Cloudflare Web Analytics is free and cookie-free; add its snippet and a search-miss count | S | M |
 | WEB-10 | Reference picture upload goes through Apps Script and Drive (FILE-2) and is stored as JPEG data labelled PNG (FILE-1) | Works, but is slow for the customer on a weak signal | Same fix as FILE-1 and FILE-2 | M | L |
@@ -89,7 +90,7 @@ Things we know about and chose not to do yet. Nothing here is forgotten and noth
 ## Planned (written down, not started)
 | ID | What | Where |
 |---|---|---|
-| PLAN-1 | Website manager for Superusers, Agent logo as the site's logo and favicon, "Referred by" from active users, inquiries inbox | `docs/PLAN-WWW-CONTENT.md`. **Batches A and B are built** (shared file service, tables, seed, public catalog and logo routes, referrer assignment). C to F are not started. |
+| PLAN-1 | Website manager for Superusers, Agent logo as the site's logo and favicon, "Referred by" from active users, inquiries inbox | `docs/PLAN-WWW-CONTENT.md`. **Batches A, B and C are built** (shared file service, tables, seed, public routes, website on live data). D to F are not started. |
 
 ## Product ideas (not started)
 | ID | Idea | Notes |

@@ -14,8 +14,10 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g,
 const w = {};
 new Function('window', read('www/data/catalog.js'))(w);
 const html = read('www/index.html');
-const hero = (html.match(/<img class="hero-photo" src="([^"]+)"/) || [])[1] || '';
-const about = (html.match(/<img src="(https:[^"]+)" alt="Acrylic, brass/) || [])[1] || '';
+// the pages carry resized addresses (=w1000); the database keeps the plain picture link and the site adds the size
+const plain = (u) => String(u || '').replace(/=w\d+$/, '');
+const hero = plain((html.match(/<img id="hero-photo"[^>]*\bsrc="([^"]+)"/) || [])[1]);
+const about = plain((html.match(/<img id="about-photo"[^>]*\bsrc="([^"]+)"/) || [])[1]);
 
 const q = (v) => v == null ? 'NULL' : `'${String(v).replace(/'/g, "''")}'`;
 const stableId = (slug) => {

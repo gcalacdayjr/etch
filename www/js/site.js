@@ -1,7 +1,8 @@
 // ==========================================================
 // SITE.JS
-// Shared page helpers: current-page highlight, footer contact list, year, image fallback, and the product card
-// used by both the home page and the products page. Loaded on every page after data/site.js.
+// Shared page helpers: current-page highlight, footer contact list, year, image fallback, logo and favicon,
+// home photos, and the product card used by the home page and the products page.
+// Loaded on every page after data/site.js. Live settings arrive through js/catalog-loader.js (EtchCatalog).
 // ==========================================================
 
 (function () {
@@ -23,10 +24,15 @@
         return node;
     }
 
+    const media = (url, w) => (window.EtchMedia ? window.EtchMedia.mediaUrl(url, { w }) : url);
+    const isHttps = (u) => typeof u === 'string' && /^https:\/\//i.test(u);
+    // an address on the Worker (the quote form's address is its base), or '' when the Worker is not set up
+    function apiUrl(path) { try { return SITE.inquiryUrl ? new URL(path, SITE.inquiryUrl).href : ''; } catch (e) { return ''; } }
+
     // mode 'link': Details goes to products.html#slug.  mode 'button': a button the products page handles.
     function productCard(p, mode) {
         const thumb = el('div', { class: 'thumb', 'data-material': (p.materials || [])[0] || '', 'data-type': p.type || '', role: 'img', 'aria-label': p.name });
-        if (p.image) thumb.append(el('img', { src: p.image, alt: '', loading: 'lazy', decoding: 'async', referrerpolicy: 'no-referrer' }));
+        if (isHttps(p.image)) thumb.append(el('img', { src: media(p.image, 640), alt: '', loading: 'lazy', decoding: 'async', referrerpolicy: 'no-referrer' }));
         const tags = el('ul', { class: 'tags' });
         for (const m of p.materials || []) tags.append(el('li', {}, m));
         if (TYPES[p.type]) tags.append(el('li', {}, TYPES[p.type]));
@@ -36,6 +42,55 @@
         const quote = el('a', { class: 'btn btn-small btn-ghost', href: 'quote.html?product=' + encodeURIComponent(p.slug) }, 'Get a quote');
         return el('article', { class: 'card' }, thumb,
             el('div', { class: 'card-body' }, el('h3', {}, p.name), tags, el('p', {}, p.summary), el('div', { class: 'card-actions' }, details, quote)));
+    }
+
+    // footer contact list: only what has been filled in (https links only; phone and email are built here)
+    function renderContact(c) {
+        const list = document.getElementById('contact-list');
+        if (!list) return;
+        list.textContent = '';
+        const phone = String(c.phone || '').replace(/[^0-9+()\-\s]/g, '').trim();
+        if (phone) list.append(el('li', {}, 'Call or text: ', el('a', { href: 'tel:' + phone.replace(/[^\d+]/g, '') }, phone)));
+        if (/^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']{2,}$/.test(c.email || '')) list.append(el('li', {}, el('a', { href: 'mailto:' + c.email }, c.email)));
+        if (isHttps(c.messenger)) list.append(el('li', {}, el('a', { href: c.messenger, rel: 'noopener' }, 'Message us on Messenger')));
+        if (isHttps(c.facebook)) list.append(el('li', {}, el('a', { href: c.facebook, rel: 'noopener' }, 'Facebook page')));
+        list.append(el('li', {}, el('a', { href: 'quote.html' }, 'Send a quote request')));
+    }
+
+    // the portal's logo 1 becomes the header logo, footer logo, favicon and home-screen icon
+    function applyLogo() {
+        const small = apiUrl('logo?s=96');
+        if (!small) return;
+        const mark = document.querySelector('.site-header .mark');
+        if (mark && !mark.classList.contains('has-logo')) {
+            const img = el('img', { src: small, alt: '', width: '38', height: '38', decoding: 'async' });
+            img.addEventListener('error', () => { mark.classList.remove('has-logo'); mark.textContent = 'E'; });
+            mark.textContent = '';
+            mark.classList.add('has-logo');
+            mark.append(img);
+        }
+        const foot = document.getElementById('footer-logo');
+        if (foot && !foot.getAttribute('src')) { foot.addEventListener('error', () => { foot.hidden = true; }); foot.src = small; foot.hidden = false; }
+        let icon = document.querySelector('link[rel~="icon"]');
+        if (!icon) { icon = el('link', { rel: 'icon' }); document.head.append(icon); }
+        icon.setAttribute('href', apiUrl('logo?s=64'));
+        icon.removeAttribute('type');
+        if (!document.querySelector('link[rel="apple-touch-icon"]')) document.head.append(el('link', { rel: 'apple-touch-icon', href: apiUrl('logo?s=192') }));
+    }
+
+    function setPhoto(id, url, w) {
+        const img = document.getElementById(id);
+        if (!img || !isHttps(url)) return;
+        const next = media(url, w);
+        if (img.getAttribute('src') !== next) img.setAttribute('src', next);
+    }
+
+    function applySettings(data) {
+        const s = (data && data.settings) || {};
+        renderContact(s.contact || {});
+        if (s.hasLogo) applyLogo();
+        setPhoto('hero-photo', s.heroImage, 1000);
+        setPhoto('about-photo', s.aboutImage, 900);
     }
 
     function init() {
@@ -50,17 +105,9 @@
         const year = document.getElementById('year');
         if (year) year.textContent = new Date().getFullYear();
 
-        // footer contact list: only what the owner filled in data/site.js
-        const list = document.getElementById('contact-list');
-        const c = SITE.contact || {};
-        if (list && (c.phone || c.email || c.messenger || c.facebook)) {
-            list.textContent = '';
-            if (c.phone) list.append(el('li', {}, 'Call or text: ', el('a', { href: 'tel:' + c.phone.replace(/[^\d+]/g, '') }, c.phone)));
-            if (c.email) list.append(el('li', {}, el('a', { href: 'mailto:' + c.email }, c.email)));
-            if (c.messenger) list.append(el('li', {}, el('a', { href: c.messenger, rel: 'noopener' }, 'Message us on Messenger')));
-            if (c.facebook) list.append(el('li', {}, el('a', { href: c.facebook, rel: 'noopener' }, 'Facebook page')));
-            list.append(el('li', {}, el('a', { href: 'quote.html' }, 'Send a quote request')));
-        }
+        // contact details, logo and photos: built-in values first, live values when they arrive
+        if (window.EtchCatalog) window.EtchCatalog.subscribe(applySettings);
+        else applySettings({ settings: { contact: SITE.contact || {} } });
 
         // a broken photo should disappear, not show a broken-image icon
         document.querySelectorAll('img[data-hide-on-error]').forEach(img => {
@@ -70,6 +117,6 @@
         });
     }
 
-    window.EtchUI = { el, productCard };
+    window.EtchUI = { el, productCard, apiUrl, isHttps };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
