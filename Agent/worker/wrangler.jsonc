@@ -1,0 +1,13 @@
+{
+  "name": "newagentapi",
+  "main": "src/URL_API.js",
+  "compatibility_date": "2026-12-05",
+  "keep_vars": true,
+  "d1_databases": [
+    {
+      "binding": "agentdb",
+      "database_name": "agentetch",
+      "database_id": "46d38b2d-7446-4fb9-9353-f51affc84179"
+    }
+  ]
+}
