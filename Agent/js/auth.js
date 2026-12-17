@@ -173,6 +173,7 @@ const AuthManager = {
         if (typeof navigateTo === 'function') {
             navigateTo('/dashboard', true); 
         }
+        if (window.InquiryManager) window.InquiryManager.startPolling(); // the New badge on the Inquiries tab
     }
 };
 

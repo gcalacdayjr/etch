@@ -7,11 +7,14 @@ const QuotationFormManager = {
     state: {
         newLineItemCount: 0,
         editLineItemCount: 0,
-        editingQNumber: null
+        editingQNumber: null,
+        pendingInquiryId: null   // set when the form was opened from a website inquiry
     },
 
     // --- NEW QUOTATION ---
     openNew() {
+        this.state.pendingInquiryId = null; // a normal New Quotation is never linked to an inquiry
+        document.getElementById('quoteInquiryNote')?.remove();
         if (this.state.newLineItemCount === 0) this.addLineItem();
         CustomerManager.setupAutocomplete();
         // Refresh dropdown data in background
@@ -20,6 +23,8 @@ const QuotationFormManager = {
     },
 
     clear() {
+        this.state.pendingInquiryId = null;
+        document.getElementById('quoteInquiryNote')?.remove();
         document.getElementById('quotationForm')?.reset();
         const container = document.getElementById('lineItemsContainer');
         if (container) container.innerHTML = "";
@@ -62,6 +67,7 @@ const QuotationFormManager = {
 
         const data = {
             customerName, customerTIN, customerAddress, paymentTerms,
+            inquiryId: this.state.pendingInquiryId || undefined, // links the new quotation to its website inquiry
             preparedBy: sessionName,
             preparedById: sessionId,
             preparedByEmail: sessionEmail,
@@ -76,7 +82,9 @@ const QuotationFormManager = {
         if (res.success) {
             // Save customer to D1
             CustomerManager.saveToDB(customerName, customerTIN, customerAddress);
+            const fromInquiry = !!this.state.pendingInquiryId;
             this.clear();
+            if (fromInquiry && window.InquiryManager) window.InquiryManager.afterQuotation();
             closeFSModal('newQuotationModal');
             document.getElementById('postGenActions')?.classList.remove('hidden');
             openFSModal('pdfModal');
@@ -84,6 +92,22 @@ const QuotationFormManager = {
         } else {
             toast("Error saving: " + res.message);
         }
+    },
+
+    // Opened from an inquiry: fills the customer and the first item from the website request (the agent adds prices)
+    prefillFromInquiry(inq) {
+        this.state.pendingInquiryId = inq.id;
+        const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+        set('customerName', inq.company || inq.name);
+        set('customerTIN', '');
+        set('customerAddress', inq.address);
+        const desc = document.querySelector('#lineItemsContainer input[name="itemDescription"]');
+        if (desc) desc.value = (inq.product + ' (' + inq.material + ')' + (inq.notes ? ' - ' + inq.notes : '')).replace(/\s+/g, ' ').slice(0, 200);
+        const qty = document.querySelector('#lineItemsContainer input[name="quantity"]');
+        if (qty) qty.value = inq.quantity || 1;
+        document.getElementById('quoteInquiryNote')?.remove();
+        document.getElementById('quotationForm')?.insertAdjacentHTML('afterbegin',
+            `<p id="quoteInquiryNote" class="text-sm font-semibold text-indigo-700 bg-indigo-50 border border-indigo-100 rounded-xl p-3">From website inquiry ${escapeHtml(inq.ref)}. Add the prices, then tap Generate Quote.</p>`);
     },
 
     // --- EDIT QUOTATION ---
@@ -189,3 +213,4 @@ window.removeItem             = QuotationFormManager.removeItem.bind(QuotationFo
 window.openEditQuotationModal = QuotationFormManager.openEdit.bind(QuotationFormManager);
 window.addEditLineItem        = QuotationFormManager.addEditLineItem.bind(QuotationFormManager);
 window.removeEditItem         = QuotationFormManager.removeEditItem.bind(QuotationFormManager);
+window.QuotationFormManager = QuotationFormManager;

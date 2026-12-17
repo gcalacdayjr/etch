@@ -34,6 +34,12 @@ input[type="number"] {
 .status-Rejected { color: #dc2626; border-color: #fca5a5; background: #fef2f2; }
 .status-InProgress { color: #2563eb; border-color: #93c5fd; background: #eff6ff; }
 .status-Completed { color: #16a34a; border-color: #86efac; background: #f0fdf4; }
+.status-New { color: #1d4ed8; border-color: #93c5fd; background: #eff6ff; }
+.status-Contacted { color: #b45309; border-color: #fcd34d; background: #fffbeb; }
+.status-Quoted { color: #4338ca; border-color: #a5b4fc; background: #eef2ff; }
+.status-Won { color: #15803d; border-color: #86efac; background: #f0fdf4; }
+.status-Lost { color: #b91c1c; border-color: #fca5a5; background: #fef2f2; }
+.status-Spam { color: #4b5563; border-color: #d1d5db; background: #f3f4f6; }
 .status-Delivered { color: #0284c7; border-color: #7dd3fc; background: #f0f9ff; }
 
 /* Tabs */
@@ -281,3 +287,7 @@ html body .min-h-screen { min-height: 100vh; min-height: 100dvh; }
         flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
     }
 }
+
+/* Inquiries: tap-to-call / text / email buttons on the detail screen */
+.inq-action { display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: 0.75rem; border: 1px solid #c7d2fe; background: #eef2ff; color: #4338ca; font-weight: 700; font-size: 0.875rem; text-decoration: none; }
+.inq-action[aria-disabled="true"] { opacity: 0.45; pointer-events: none; }

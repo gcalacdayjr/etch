@@ -19,12 +19,13 @@ Never open a whole file just to change one function. `~tok` is roughly bytes / 4
 | `Agent/js/modals/ledger.js` | 45 | 956 | Markup for: recordModal, subLedgerModal Ledger helpers: record form (multi-entry) and agent detail list. |
 | `Agent/js/modals/customer.js` | 73 | 1536 | Markup for: manageCustomersModal, saveCustomerModal Customers: customer database list and add/edit sheet. |
 | `Agent/js/modals/ledger-sheet.js` | 108 | 2782 | Markup for: ledgerBackdrop, ledgerModal (the project ledger screen), ledgerBottomNav (Prev / + / Next bar). Behaviour: js/ledger.js, js/ledger-calc.js, js/ledger-records.js. |
+| `Agent/js/modals/inquiry.js` | 60 | 1422 | Markup for: inquiryModal (full-screen detail of one website inquiry: contact actions, request, follow-up). Behaviour: js/inquiry-detail.js. Registered into AppComponents; mounted by js/components-mount.js. |
 | `Agent/js/components-mount.js` | 7 | 89 | Runs right after the last js/modals/*.js file: puts all registered windows into the page. Must stay before globals.js and every script that looks up a modal element at load time. |
 | `Agent/js/globals.js` | 121 | 1327 | Config and session state (API_URL, session*, allProjects...), apiCall (sends the signed token), image/date/escape helpers (escapeHtml, jsAttr, parseDbDate, localDateStr, formatImageUrl). |
 | `Agent/js/feedback.js` | 200 | 2375 | toasts and confirm / password dialogs (replace native alert, confirm, prompt) Loaded right after globals.js. Uses inline `position:fixed` (not Tailwind's .fixed) so the |
-| `Agent/js/router.js` | 149 | 1291 | Client-Side Hash Routing & View Management |
+| `Agent/js/router.js` | 170 | 1476 | Client-Side Hash Routing & View Management |
 | `Agent/js/ui.js` | 223 | 2310 | Global UI shell: loading overlay, windows (modals) with Escape + focus, menus, profile page, + sheet. Sign-in/session: auth.js. Account settings forms: account.js. Toasts/dialogs: feedback.js. |
-| `Agent/js/auth.js` | 181 | 1791 | sign-in, session restore (signed token), forced first-time password change, logout, loading the app. Worker actions: login, getSession, updateCredentials. UI helpers come from ui.js (UIManager). |
+| `Agent/js/auth.js` | 182 | 1818 | sign-in, session restore (signed token), forced first-time password change, logout, loading the app. Worker actions: login, getSession, updateCredentials. UI helpers come from ui.js (UIManager). |
 | `Agent/js/account.js` | 158 | 1987 | account settings forms: first-time setup, signature, profile photo, profile details, password, company logos. Markup: js/modals/account.js. Worker actions: updateCredentials, uploadSignature, uploadAvatar, |
 | `Agent/js/privacy.js` | 39 | 366 | Amount hiding: fmt() currency formatter (shows *** when hidden) and toggleAmountVisibility(). |
 | `Agent/js/dashboard.js` | 365 | 4343 | Macro Dashboard core: tabs, filters, fetch, render orchestration, swipe. Project cards/rows: dashboard-cards.js. Money summary + fixed costs: dashboard-metrics.js. Statement button: soa.js. |
@@ -35,8 +36,10 @@ Never open a whole file just to change one function. `~tok` is roughly bytes / 4
 | `Agent/js/ledger-calc.js` | 224 | 3389 | Ledger numbers: profit/cash tables, agent shares, payout cards, and the Deduction/Abono detail list. |
 | `Agent/js/ledger-records.js` | 221 | 2434 | Record form (multi-entry): add Sales / Payment / Expense / Deduction / Abono rows and save them in one request. |
 | `Agent/js/soa.js` | 80 | 1048 | Statement of Account: the unpaid-statements list screen and the per-project "Preview SOA" button. The PDF preview itself lives in soa_pdf.js; the Worker action is getStatementOfAccount. |
+| `Agent/js/inquiries.js` | 128 | 1847 | the Inquiries tab: website quote requests as a searchable list (New / Mine / All / Closed), paging, and the New badge on the tab bar. Detail screen and actions: inquiry-detail.js. |
+| `Agent/js/inquiry-detail.js` | 163 | 2227 | the full-screen detail of one website inquiry: tap-to-call / text / email, the request, claim, assign (Superuser), status, internal notes, and "Create quotation" (pre-fills the New Quotation form). |
 | `Agent/js/customer.js` | 377 | 4187 | D1-backed Customer DB + LocalStorage Cache + Autocomplete |
-| `Agent/js/quotation-form.js` | 191 | 2492 | Creating and Editing Quotations (Modals & Logic) |
+| `Agent/js/quotation-form.js` | 216 | 2962 | Creating and Editing Quotations (Modals & Logic) |
 | `Agent/js/quotation-history.js` | 359 | 5316 | History List, Filtering, Pagination & Soft Deletes |
 | `Agent/js/quotation_pdf.js` | 280 | 2907 | Scope: Quotations (PDF) — Preview, Download, Navigation |
 | `Agent/js/soa_pdf.js` | 159 | 1771 | Handles the generation and preview of Statement of Account PDFs |
@@ -115,6 +118,12 @@ Never open a whole file just to change one function. `~tok` is roughly bytes / 4
 
 </details>
 
+<details><summary><code>Agent/js/modals/inquiry.js</code></summary>
+
+- `#inquiryModal` L8-60
+
+</details>
+
 <details><summary><code>Agent/js/globals.js</code></summary>
 
 - `apiCall()` L40-54
@@ -136,7 +145,7 @@ Never open a whole file just to change one function. `~tok` is roughly bytes / 4
 - `AppRouter.init()` L9-13
 - `AppRouter.addRoute()` L14-17
 - `AppRouter.navigate()` L18-25
-- `AppRouter.handleHashChange()` L26-149
+- `AppRouter.handleHashChange()` L26-170
 
 </details>
 
@@ -172,7 +181,7 @@ Never open a whole file just to change one function. `~tok` is roughly bytes / 4
 - `AuthManager.doLogin()` L59-82
 - `AuthManager.restoreSession()` L83-104
 - `AuthManager._applySession()` L105-143
-- `AuthManager.loadMainApp()` L144-181
+- `AuthManager.loadMainApp()` L144-182
 
 </details>
 
@@ -290,6 +299,35 @@ Never open a whole file just to change one function. `~tok` is roughly bytes / 4
 
 </details>
 
+<details><summary><code>Agent/js/inquiries.js</code></summary>
+
+- `InquiryManager {}` L8-20
+- `InquiryManager.ago()` L21-34
+- `InquiryManager.load()` L35-55
+- `InquiryManager.render()` L56-74
+- `InquiryManager.switchTab()` L75-85
+- `InquiryManager.search()` L86-91
+- `InquiryManager.refreshBadge()` L92-101
+- `InquiryManager.startPolling()` L102-113
+- `InquiryManager.init()` L114-128
+
+</details>
+
+<details><summary><code>Agent/js/inquiry-detail.js</code></summary>
+
+- `InquiryManager += {}` L9-16
+- `InquiryManager.openDetail()` L17-24
+- `InquiryManager.renderDetail()` L25-94
+- `InquiryManager._patch()` L95-103
+- `InquiryManager.claim()` L104-116
+- `InquiryManager.setStatus()` L117-124
+- `InquiryManager.saveNotes()` L125-133
+- `InquiryManager.assign()` L134-144
+- `InquiryManager.createQuotation()` L145-151
+- `InquiryManager.initDetail()` L152-163
+
+</details>
+
 <details><summary><code>Agent/js/customer.js</code></summary>
 
 - `CustomerManager {}` L6-14
@@ -321,16 +359,17 @@ Never open a whole file just to change one function. `~tok` is roughly bytes / 4
 
 <details><summary><code>Agent/js/quotation-form.js</code></summary>
 
-- `QuotationFormManager {}` L6-13
-- `QuotationFormManager.openNew()` L14-21
-- `QuotationFormManager.clear()` L22-30
-- `QuotationFormManager.addLineItem()` L31-47
-- `QuotationFormManager.removeItem()` L48-54
-- `QuotationFormManager.submitNew()` L55-89
-- `QuotationFormManager.openEdit()` L90-120
-- `QuotationFormManager.addEditLineItem()` L121-137
-- `QuotationFormManager.removeEditItem()` L138-144
-- `QuotationFormManager.submitEdit()` L145-191
+- `QuotationFormManager {}` L6-14
+- `QuotationFormManager.openNew()` L15-24
+- `QuotationFormManager.clear()` L25-35
+- `QuotationFormManager.addLineItem()` L36-52
+- `QuotationFormManager.removeItem()` L53-59
+- `QuotationFormManager.submitNew()` L60-97
+- `QuotationFormManager.prefillFromInquiry()` L98-113
+- `QuotationFormManager.openEdit()` L114-144
+- `QuotationFormManager.addEditLineItem()` L145-161
+- `QuotationFormManager.removeEditItem()` L162-168
+- `QuotationFormManager.submitEdit()` L169-216
 
 </details>
 
@@ -399,15 +438,15 @@ Never open a whole file just to change one function. `~tok` is roughly bytes / 4
 
 | file | lines | ~tok | what it is |
 |---|---:|---:|---|
-| `Agent/index.html` | 318 | 8442 |  |
-| `Agent/styles.css` | 283 | 3409 | Custom Scrollbar |
-| `Agent/sw.js` | 94 | 694 | Core Service Worker for Etch System PWA Strategy: network-first (always try the latest files), fall back to cache when offline. |
+| `Agent/index.html` | 350 | 9646 |  |
+| `Agent/styles.css` | 293 | 3624 | Custom Scrollbar |
+| `Agent/sw.js` | 97 | 714 | Core Service Worker for Etch System PWA Strategy: network-first (always try the latest files), fall back to cache when offline. |
 
 <details><summary><code>Agent/styles.css</code></summary>
 
-- `/* UI/UX BASICS (mobile app feel, accessibility) */` L70-117
-- `/* APP-STYLE LOOK (modern mobile app) */` L118-213
-- `/* SCREEN FITS THE SCREEN + APP SHELL (batch 3) */` L214-283
+- `/* UI/UX BASICS (mobile app feel, accessibility) */` L76-123
+- `/* APP-STYLE LOOK (modern mobile app) */` L124-219
+- `/* SCREEN FITS THE SCREEN + APP SHELL (batch 3) */` L220-293
 
 </details>
 
@@ -437,12 +476,12 @@ Never open a whole file just to change one function. `~tok` is roughly bytes / 4
 
 | file | lines | ~tok | what it is |
 |---|---:|---:|---|
-| `Agent/worker/URL_API.js` | 985 | 11710 | SECURITY: password hashing + signed session tokens (Web Crypto, no dependencies) Secrets (Worker environment): SESSION_SECRET (required), FINANCE_API_KEY (for the external finance feed) |
+| `Agent/worker/URL_API.js` | 1092 | 13462 | SECURITY: password hashing + signed session tokens (Web Crypto, no dependencies) Secrets (Worker environment): SESSION_SECRET (required), FINANCE_API_KEY (for the external finance feed) |
 | `Agent/worker/migrations/001_indexes_and_constraints.sql` | 16 | 286 | Run once against the D1 database (Cloudflare dashboard > D1 > Console, or `wrangler d1 execute`). Safe to re-run: every statement uses IF NOT EXISTS. |
 
 <details><summary><code>Agent/worker/URL_API.js</code></summary>
 
-Worker actions: `login -> handleLogin`, `getSession -> handleGetSession`, `updateCredentials -> handleUpdateCredentials`, `ProfessionalFinanceDashboard`, `updateProfileDetails -> handleUpdateProfile`, `updateAccountPassword -> handleUpdatePassword`, `uploadSignature -> handleUploadSignature`, `uploadAvatar -> handleUploadAvatar`, `uploadLogo -> handleUploadLogo`, `getDashboardData -> handleGetDashboardData`, `addFixedCost -> handleAddFixedCost`, `getStatementOfAccount -> handleGetSOA`, `getProjectList -> handleGetProjects`, `createProject -> handleCreateProject`, `getProjectLedger -> handleGetProjectLedger`, `addExpense -> handleAddExpense`, `addLedgerEntries -> handleAddLedgerEntries`, `updateProjectStatus -> handleUpdateProjectStatus`, `updateProjectCustomer -> handleUpdateProjectCustomer`, `toggleProjectTax -> handleToggleTax`, `updateThumbnail -> handleUpdateThumbnail`, `getUserQuotations -> handleGetUserQuotations`, `deleteQuotation -> handleDeleteQuotation`, `restoreQuotation -> handleRestoreQuotation`, `updateQuotationStatus -> handleUpdateQuotationStatus`, `getQuotationDetail -> handleGetQuotationDetail`, `processForm -> handleProcessForm`, `editQuotation -> handleEditQuotation`, `getCustomers -> handleGetCustomers`, `saveCustomer -> handleSaveCustomer`, `deleteDbCustomer -> handleDeleteDbCustomer`
+Worker actions: `login -> handleLogin`, `getSession -> handleGetSession`, `updateCredentials -> handleUpdateCredentials`, `ProfessionalFinanceDashboard`, `updateProfileDetails -> handleUpdateProfile`, `updateAccountPassword -> handleUpdatePassword`, `uploadSignature -> handleUploadSignature`, `uploadAvatar -> handleUploadAvatar`, `uploadLogo -> handleUploadLogo`, `getDashboardData -> handleGetDashboardData`, `addFixedCost -> handleAddFixedCost`, `getStatementOfAccount -> handleGetSOA`, `getProjectList -> handleGetProjects`, `createProject -> handleCreateProject`, `getProjectLedger -> handleGetProjectLedger`, `addExpense -> handleAddExpense`, `addLedgerEntries -> handleAddLedgerEntries`, `updateProjectStatus -> handleUpdateProjectStatus`, `updateProjectCustomer -> handleUpdateProjectCustomer`, `toggleProjectTax -> handleToggleTax`, `updateThumbnail -> handleUpdateThumbnail`, `getUserQuotations -> handleGetUserQuotations`, `deleteQuotation -> handleDeleteQuotation`, `restoreQuotation -> handleRestoreQuotation`, `updateQuotationStatus -> handleUpdateQuotationStatus`, `getQuotationDetail -> handleGetQuotationDetail`, `processForm -> handleProcessForm`, `editQuotation -> handleEditQuotation`, `getInquiries -> handleGetInquiries`, `getInquiryCounts -> handleGetInquiryCounts`, `claimInquiry -> handleClaimInquiry`, `updateInquiry -> handleUpdateInquiry`, `getCustomers -> handleGetCustomers`, `saveCustomer -> handleSaveCustomer`, `deleteDbCustomer -> handleDeleteDbCustomer`
 
 - `NOT_AUTHORIZED {}` L12-15
 - `toB64()` L16
@@ -460,40 +499,47 @@ Worker actions: `login -> handleLogin`, `getSession -> handleGetSession`, `updat
 - `jsonResponse()` L92-95
 - `canAccessProject()` L96-100
 - `resolveRecordOwner()` L101-134
-- `routeAction()` L135-194
-- `buildSessionResponse()` L195-222
-- `handleLogin()` L223-248
-- `handleGetSession()` L249-259
-- `handleUpdateCredentials()` L260-280
-- `handleUpdateProfile()` L281-308
-- `handleUpdatePassword()` L309-317
-- `handleUploadSignature()` L318-330
-- `handleUploadAvatar()` L331-348
-- `handleUploadLogo()` L349-372
-- `handleGetDashboardData()` L373-407
-- `handleAddFixedCost()` L408-421
-- `handleGetSOA()` L422-463
-- `handleGetProjects()` L464-479
-- `handleCreateProject()` L480-501
-- `handleGetProjectLedger()` L502-525
-- `handleAddExpense()` L526-556
-- `handleAddLedgerEntries()` L557-597
-- `handleUpdateProjectStatus()` L598-612
-- `handleUpdateProjectCustomer()` L613-619
-- `handleToggleTax()` L620-629
-- `handleUpdateThumbnail()` L630-646
-- `handleGetUserQuotations()` L647-679
-- `handleGetQuotationDetail()` L680-715
-- `handleUpdateQuotationStatus()` L716-727
-- `handleDeleteQuotation()` L728-737
-- `handleRestoreQuotation()` L738-743
-- `handleProcessForm()` L744-807
-- `handleEditQuotation()` L808-858
-- `handleGetCustomers()` L859-867
-- `handleSaveCustomer()` L868-890
-- `handleDeleteDbCustomer()` L891-900
-- `proxyToGAS()` L901-911
-- `handleProfessionalFinanceDashboard()` L912-985
+- `routeAction()` L135-200
+- `buildSessionResponse()` L201-228
+- `handleLogin()` L229-254
+- `handleGetSession()` L255-265
+- `handleUpdateCredentials()` L266-286
+- `handleUpdateProfile()` L287-314
+- `handleUpdatePassword()` L315-323
+- `handleUploadSignature()` L324-336
+- `handleUploadAvatar()` L337-354
+- `handleUploadLogo()` L355-378
+- `handleGetDashboardData()` L379-413
+- `handleAddFixedCost()` L414-427
+- `handleGetSOA()` L428-469
+- `handleGetProjects()` L470-485
+- `handleCreateProject()` L486-507
+- `handleGetProjectLedger()` L508-531
+- `handleAddExpense()` L532-562
+- `handleAddLedgerEntries()` L563-603
+- `handleUpdateProjectStatus()` L604-618
+- `handleUpdateProjectCustomer()` L619-625
+- `handleToggleTax()` L626-635
+- `handleUpdateThumbnail()` L636-652
+- `handleGetUserQuotations()` L653-685
+- `handleGetQuotationDetail()` L686-721
+- `handleUpdateQuotationStatus()` L722-733
+- `handleDeleteQuotation()` L734-743
+- `handleRestoreQuotation()` L744-749
+- `handleProcessForm()` L750-826
+- `handleEditQuotation()` L827-877
+- `handleGetCustomers()` L878-886
+- `handleSaveCustomer()` L887-909
+- `handleDeleteDbCustomer()` L910-924
+- `NOT_SET_UP {}` L925-926
+- `inquiryScope()` L927-930
+- `toInquiry()` L931-934
+- `handleGetInquiries()` L935-958
+- `handleGetInquiryCounts()` L959-966
+- `handleClaimInquiry()` L967-977
+- `handleUpdateInquiry()` L978-1007
+- `proxyToGAS()` L1008-1018
+- `handleProfessionalFinanceDashboard()` L1019-1092
 
 </details>
 
@@ -652,9 +698,11 @@ Worker actions: `login -> handleLogin`, `getSession -> handleGetSession`, `updat
 |---|---:|---:|---|
 | `tools/tests/auth.test.mjs` | 245 | 4436 | Auth + access-rule tests for Agent/worker/URL_API.js with a mocked D1. Every "denied" case here is a rule from CLAUDE.md section 7d. |
 | `tools/tests/gas.test.mjs` | 104 | 1957 | Tests for the shared Apps Script (shared/gas/code.gs) using in-memory stand-ins for Drive and friends. |
+| `tools/tests/inquiries-ui.test.mjs` | 209 | 4800 | The Inquiries tab and detail screen in jsdom, driven through the real index.html and scripts. (The server-side rules are tested separately against real SQL in inquiries.test.mjs.) |
+| `tools/tests/inquiries.test.mjs` | 174 | 3580 | Portal Worker: the inquiries inbox actions, tested against REAL SQL (SQLite) with the real migrations. |
 | `tools/tests/inquiry.test.mjs` | 181 | 3294 | Tests for the public inquiry Worker (www/worker/inquiry-api.js) with a mocked D1 and mocked outside calls. |
 | `tools/tests/migrations.test.mjs` | 93 | 2194 | Runs the real SQL migrations (and the SQL the inquiry Worker uses) against an in-memory SQLite, which is what D1 is. Catches typos, wrong column names and "not safe to re-run" mistakes before they reach the real database. |
-| `tools/tests/run-tests.sh` | 85 | 1002 |  |
+| `tools/tests/run-tests.sh` | 90 | 1062 |  |
 | `tools/tests/shell.test.mjs` | 122 | 2242 | App shell behaviour in jsdom: profile page, + action sheet, avatars, dashboard filters and default view. Checks behaviour only. How it looks on a phone still needs a person. |
 | `tools/tests/surface.test.mjs` | 78 | 1241 | Structure safety net for refactors: loads the real index.html script list in jsdom and checks 1. every script loads without error, |
 | `tools/tests/ui.test.mjs` | 137 | 2025 | UI behaviour tests in jsdom (no real browser): toasts, dialogs, a11y helper, modal Escape/focus. This checks behaviour, not looks: a person still needs to look at the screens on a phone. |
@@ -668,10 +716,10 @@ Worker actions: `login -> handleLogin`, `getSession -> handleGetSession`, `updat
 
 | file | lines | ~tok | what it is |
 |---|---:|---:|---|
-| `CLAUDE.md` | 158 | 4787 |  |
+| `CLAUDE.md` | 162 | 4944 |  |
 | `README.md` | 37 | 706 |  |
-| `Agent/README.md` | 66 | 2567 |  |
-| `docs/FEATURES.md` | 136 | 5515 |  |
-| `docs/KNOWN-GAPS.md` | 102 | 3057 |  |
-| `docs/PLAN-WWW-CONTENT.md` | 75 | 2270 |  |
+| `Agent/README.md` | 66 | 2585 |  |
+| `docs/FEATURES.md` | 147 | 6325 |  |
+| `docs/KNOWN-GAPS.md` | 112 | 3512 |  |
+| `docs/PLAN-WWW-CONTENT.md` | 75 | 2273 |  |
 | `docs/STANDARDS.md` | 108 | 3151 |  |

@@ -47,7 +47,7 @@ const AppRouter = {
         const parts = rawHash.split('/').filter(Boolean);
         const param = parts[1] ? decodeURIComponent(parts[1]) : null;
 
-        ['dashboardView', 'quotationsView'].forEach(id => {
+        ['dashboardView', 'quotationsView', 'inquiriesView'].forEach(id => {
             const el = document.getElementById(id);
             if (el) {
                 el.style.display = '';
@@ -121,6 +121,27 @@ AppRouter.addRoute('/quotations', () => {
     } else if (typeof showHistory === 'function') {
         showHistory();
     }
+});
+
+AppRouter.addRoute('/inquiries', () => {
+    const view = document.getElementById('inquiriesView');
+    if (view) {
+        view.classList.remove('hidden');
+        view.classList.add('block');
+    } else {
+        console.error("CRITICAL: #inquiriesView not found in DOM!");
+    }
+
+    const title = document.getElementById('appTitle');
+    if (title) title.innerText = "Inquiries";
+
+    const btn = document.getElementById('menu-inquiries');
+    if (btn) {
+        btn.classList.add('bg-indigo-50', 'text-indigo-700', 'font-bold');
+        btn.classList.remove('hover:bg-indigo-50', 'hover:text-indigo-700');
+    }
+
+    if (typeof InquiryManager !== 'undefined') InquiryManager.switchTab(InquiryManager.state.tab);
 });
 
 AppRouter.addRoute('/ledger', (projectName) => {

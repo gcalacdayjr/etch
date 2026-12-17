@@ -16,6 +16,8 @@ Things we know about and chose not to do yet. Nothing here is forgotten and noth
 | OA-5 | Batch A steps, in order: deploy the new `shared/gas/code.gs` as a new version of the same Apps Script deployment; run website migrations `002`, `003`, `004` in D1 (after `001`); deploy the Agent Worker and `etch-www-api`; then set `GAS_SECRET` in the script and in both Workers (see `shared/gas/README.md`) | Closes the open file service and prepares the database for the website manager and inquiries inbox |
 | OA-6 | Batch B steps: deploy `etch-www-api`, give it `api.etchsignage.com`, add the free rate-limiting rule (`www/README.md`, "Protect the API"), open `/catalog` on it to check the JSON | The public reads are live; the account-wide 100,000 requests a day is protected |
 | OA-7 | Batch C step: set `inquiryUrl` in `www/data/site.js` to the Worker address and upload `www/` again. Until then the site shows only its built-in list | The live catalog, logo, photos, contact details and agent list switch on |
+| OA-8 | Batch E steps: make sure migrations `001` and `003` have run, deploy the Agent Worker, upload `Agent/` (cache `etch-system-v8`), then send a test request from the website form and open it under Inquiries | The Inquiries tab works and the badge shows new requests |
+| OA-9 | The new Worker `newagentapi` in `Agent/worker/wrangler.jsonc`: if it replaces the old Worker, set `API_URL` in `Agent/js/globals.js` to its address; set the secrets `SESSION_SECRET`, `FINANCE_API_KEY`, `GAS_URL`, `GAS_SECRET` on it (`keep_vars` only keeps variables that already exist on that Worker) | Without them nobody can sign in on the new Worker |
 | OA-4 | Upload the latest `Agent/` to Pages and hard-refresh twice (cache name is in `Agent/sw.js`) | Old phones keep old files until the service worker updates |
 
 ## Security
@@ -51,7 +53,7 @@ Things we know about and chose not to do yet. Nothing here is forgotten and noth
 ## Code structure
 | ID | Gap | Impact | Next step | Size | Pri |
 |---|---|---|---|---|---|
-| CODE-1 | `Agent/worker/URL_API.js` is one 48 KB file | Harder to edit, but `tools/fn.mjs` reads it one function at a time for about 500 tokens | Split only if the Worker deploy method supports several files (unknown today) | M | L |
+| CODE-1 | `Agent/worker/URL_API.js` is one 55 KB file (its size allowance in `run-tests.sh` was raised to 64 KB for the inquiry actions) | Harder to edit, but `tools/fn.mjs` reads it one function at a time for about 500 tokens | `Agent/worker/wrangler.jsonc` now exists, which suggests Git-based deploys that bundle several files, so a split may be possible: confirm how it is deployed first | M | L |
 | CODE-2 | Share and tax maths is copied in three places (`dashboard-cards.js`, `ledger-calc.js`, `URL_API.js`) | Changing the rule means editing three files | Compute it once in the Worker and send the numbers | M | M |
 | CODE-3 | `quotation-history.js` (21 KB) and `customer.js` (17 KB) are close to the 24 KB limit | Will need splitting at the next big change | Split by feature | S | L |
 | CODE-4 | `Agent/js/pwa.js` is not loaded; there is no web app manifest or icons | The portal cannot be installed as an app with a proper icon | Add a static manifest and icons, delete `pwa.js` | S | M |
@@ -75,7 +77,6 @@ Things we know about and chose not to do yet. Nothing here is forgotten and noth
 |---|---|---|---|---|---|
 | WEB-1 | **Owner action:** the site is not live. D1 table, Worker, Turnstile and the Pages upload are listed in `www/README.md` | Customers cannot send requests yet | Follow the "Go live" steps | S | **H** |
 | WEB-2 | Contact details (phone, email, Messenger) and the Worker address are empty in `www/data/site.js` | The footer shows no contact info and the quote form says "not switched on yet" | Fill them in | S | **H** |
-| WEB-3 | Quote requests are saved in D1 but staff have no screen for them | The only alert is the optional Messenger message; otherwise requests wait in the database | Add a Superuser "Inquiries" list to the portal (Worker action plus screen, status New / Quoted / Closed) | M | **H** |
 | WEB-4 | Without `TURNSTILE_SECRET` the form relies only on a hidden field and 5 requests per hour per address | Spam can get through | Create the free Turnstile widget and set the secret (step 2 and 3 in the README) | S | H |
 | WEB-5 | Product descriptions are drafts written from what the chat bot and portal say (materials, 1 to 2 week lead time, 3 mm / 1 mm standard thickness) | Wording may not match how the business describes its products | Owner reviews `www/data/catalog.js` | S | H |
 | WEB-6 | No product photos. Cards show a coloured tile. The two photos on the home page are hotlinked from Google Drive | Photos make the catalog much more convincing; Drive links are slow and can break | Add real photos as files (compressed WebP or JPEG) and set `image` per product | M | M |
@@ -90,7 +91,16 @@ Things we know about and chose not to do yet. Nothing here is forgotten and noth
 ## Planned (written down, not started)
 | ID | What | Where |
 |---|---|---|
-| PLAN-1 | Website manager for Superusers, Agent logo as the site's logo and favicon, "Referred by" from active users, inquiries inbox | `docs/PLAN-WWW-CONTENT.md`. **Batches A, B and C are built** (shared file service, tables, seed, public routes, website on live data). D to F are not started. |
+| PLAN-1 | Website manager for Superusers, Agent logo as the site's logo and favicon, "Referred by" from active users, inquiries inbox | `docs/PLAN-WWW-CONTENT.md`. **Batches A, B, C and E are built** (shared file service, tables, seed, public routes, website on live data, inquiries inbox). D (website manager) and F are not started. |
+
+## Inquiries inbox
+| ID | Gap | Impact | Next step | Size | Pri |
+|---|---|---|---|---|---|
+| INQ-1 | Only the owner gets a Messenger alert for a new inquiry; the agent it is assigned to is not told | An assigned agent finds out only when they open the Inquiries tab (the badge helps while the app is open) | Web push notifications (see IDEA-4) or a per-agent alert if agents' Messenger ids are ever stored | M | M |
+| INQ-2 | No retention rule: inquiries (names, phones, emails, pictures) are kept forever | Personal data kept longer than needed | Decide a period (for example 12 months for Lost and Spam) and add a scheduled clean-up, including the pictures in Drive | M | M |
+| INQ-3 | Agents can see the contact details of unassigned inquiries (policy decision D3) | Wider sharing of customer details than strictly needed | Show only the product and city until claimed, if wanted | S | L |
+| INQ-4 | Status names and flow are fixed (New, Contacted, Quoted, Won, Lost, Spam); no reminders or follow-up dates | Easy to forget to chase an inquiry | Add a follow-up date and a "due" tab | M | L |
+| INQ-5 | Inquiry pictures stay in Drive after an inquiry is closed | Orphan files | Use the shared file service's `deleteFile` in the clean-up of INQ-2 | S | L |
 
 ## Product ideas (not started)
 | ID | Idea | Notes |

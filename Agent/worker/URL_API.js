@@ -177,8 +177,14 @@ async function routeAction(action, data, payload, auth, env) {
     case 'restoreQuotation': return isSuper ? handleRestoreQuotation(db, { ...data, userId: auth.uid }) : NOT_AUTHORIZED;
     case 'updateQuotationStatus': return handleUpdateQuotationStatus(db, data, auth);
     case 'getQuotationDetail': return handleGetQuotationDetail(db, data, auth);
-    case 'processForm': return handleProcessForm(db, { ...data, preparedBy: auth.name, preparedById: auth.uid });
+    case 'processForm': return handleProcessForm(db, { ...data, preparedBy: auth.name, preparedById: auth.uid, callerRole: auth.role });
     case 'editQuotation': return handleEditQuotation(db, { ...data, userId: auth.uid });
+
+    // --- WEBSITE INQUIRIES (any signed-in user; the handlers apply the role rules) ---
+    case 'getInquiries': return handleGetInquiries(db, data, auth);
+    case 'getInquiryCounts': return handleGetInquiryCounts(db, auth);
+    case 'claimInquiry': return handleClaimInquiry(db, data, auth);
+    case 'updateInquiry': return handleUpdateInquiry(db, data, auth);
 
     // --- CUSTOMERS ---
     case 'getCustomers': return handleGetCustomers(db, data);
@@ -750,6 +756,14 @@ async function handleProcessForm(db, data) {
             .bind(customerId, data.customerName.trim(), data.customerTIN||'', data.customerAddress||'').run();
     }
 
+    // Quotation made from a website inquiry: the inquiry is linked and moves to Quoted in the same batch.
+    const inquiryId = data.inquiryId ? String(data.inquiryId) : '';
+    if (inquiryId) {
+      const inq = await db.prepare("SELECT id, assigned_agent_id FROM inquiries WHERE id = ?").bind(inquiryId).first();
+      if (!inq) return { success: false, message: "Inquiry not found." };
+      if (data.callerRole !== 'Superuser' && inq.assigned_agent_id && inq.assigned_agent_id !== data.preparedById) return NOT_AUTHORIZED;
+    }
+
     const quoteId = crypto.randomUUID();
     const today = new Date().toISOString().slice(0, 10).replace(/-/g, '');
     const items = data.itemDescription || [];
@@ -789,6 +803,11 @@ async function handleProcessForm(db, data) {
           Number(data.quantity[i]) || 1,
           Number(data.unitCost[i]) || 0
         ));
+      }
+
+      if (inquiryId) {
+        stmts.push(db.prepare("UPDATE inquiries SET quotation_number = ?, status = CASE WHEN status IN ('New', 'Contacted') THEN 'Quoted' ELSE status END, assigned_agent_id = COALESCE(NULLIF(assigned_agent_id, ''), ?), updated_at = datetime('now') WHERE id = ?")
+          .bind(qNumber, data.preparedById, inquiryId));
       }
 
       try {
@@ -893,6 +912,94 @@ async function handleDeleteDbCustomer(db, data) {
     const { id, userId, pass } = data;
     if (!(await verifyAccountPassword(db, userId, pass))) return { success: false, message: "Incorrect password." };
     await db.prepare("DELETE FROM customers WHERE id = ?").bind(id).run();
+    return { success: true };
+  } catch (e) { return { success: false, message: e.toString() }; }
+}
+
+// ==========================================
+// WEBSITE INQUIRIES: quote requests saved by the public website Worker (www/worker/inquiry-api.js)
+// Rules: a Superuser sees all. An Agent sees inquiries assigned to them plus unassigned ones (which they can claim).
+// ==========================================
+const INQUIRY_STATUSES = ['New', 'Contacted', 'Quoted', 'Won', 'Lost', 'Spam'];
+const INQUIRY_COLUMNS = `i.id, i.name, i.email, i.contact, i.referred_by, i.company, i.position, i.address, i.product, i.material, i.quantity, i.delivery_date, i.notes, i.image_url, i.status, i.assigned_agent_id, i.referred_agent_id, i.internal_notes, i.quotation_number, i.created_at, i.updated_at, COALESCE(a.display_name, a.name, a.username) AS assigned_name`;
+const NOT_SET_UP = { success: false, message: "Inquiries are not set up yet (run the website database migrations)." };
+
+function inquiryScope(auth) {
+  return auth.role === 'Superuser' ? { sql: '1 = 1', args: [] } : { sql: "(i.assigned_agent_id = ? OR i.assigned_agent_id IS NULL OR i.assigned_agent_id = '')", args: [auth.uid] };
+}
+
+function toInquiry(r) {
+  return { ...r, ref: 'INQ-' + String(r.id).slice(0, 8).toUpperCase() };
+}
+
+async function handleGetInquiries(db, data, auth) {
+  try {
+    const limit = Math.min(100, Math.max(1, Number(data.limit) || 50));
+    const offset = Math.max(0, Number(data.offset) || 0);
+    const scope = inquiryScope(auth);
+    const where = [scope.sql], args = [...scope.args];
+    if (data.tab === 'new') where.push("i.status = 'New'");
+    else if (data.tab === 'mine') { where.push("i.assigned_agent_id = ?", "i.status NOT IN ('Won', 'Lost', 'Spam')"); args.push(auth.uid); }
+    else if (data.tab === 'closed') where.push("i.status IN ('Won', 'Lost', 'Spam')");
+    const term = String(data.q || '').replace(/[\u0000-\u001F]/g, '').trim().slice(0, 60);
+    if (term) {
+      const esc = (t) => t.replace(/[\\%_]/g, m => '\\' + m);
+      const like = '%' + esc(term) + '%';
+      const idLike = '%' + esc(term.replace(/^inq-/i, '').toLowerCase()) + '%';
+      where.push("(i.name LIKE ? ESCAPE '\\' OR i.company LIKE ? ESCAPE '\\' OR i.email LIKE ? ESCAPE '\\' OR i.contact LIKE ? ESCAPE '\\' OR i.product LIKE ? ESCAPE '\\' OR i.id LIKE ? ESCAPE '\\')");
+      args.push(like, like, like, like, like, idLike);
+    }
+    const { results } = await db.prepare(`SELECT ${INQUIRY_COLUMNS} FROM inquiries i LEFT JOIN accounts a ON a.id = i.assigned_agent_id WHERE ${where.join(' AND ')} ORDER BY i.created_at DESC LIMIT ? OFFSET ?`)
+      .bind(...args, limit + 1, offset).all();
+    const rows = results || [];
+    return { success: true, data: { inquiries: rows.slice(0, limit).map(toInquiry), hasMore: rows.length > limit } };
+  } catch (e) { return /no such table/i.test(String(e)) ? NOT_SET_UP : { success: false, message: e.toString() }; }
+}
+
+async function handleGetInquiryCounts(db, auth) {
+  try {
+    const scope = inquiryScope(auth);
+    const row = await db.prepare(`SELECT COUNT(*) AS n FROM inquiries i WHERE i.status = 'New' AND ${scope.sql}`).bind(...scope.args).first();
+    return { success: true, data: { new: Number(row && row.n) || 0 } };
+  } catch (e) { return { success: true, data: { new: 0 } }; } // before the migrations: nothing to show, nothing to break
+}
+
+async function handleClaimInquiry(db, data, auth) {
+  try {
+    const res = await db.prepare("UPDATE inquiries SET assigned_agent_id = ?, updated_at = datetime('now') WHERE id = ? AND (assigned_agent_id IS NULL OR assigned_agent_id = '')")
+      .bind(auth.uid, String(data.id || '')).run();
+    if (res && res.meta && res.meta.changes > 0) return { success: true };
+    const row = await db.prepare("SELECT assigned_agent_id FROM inquiries WHERE id = ?").bind(String(data.id || '')).first();
+    if (row && row.assigned_agent_id === auth.uid) return { success: true }; // already yours
+    return { success: false, message: row ? "Someone else already took this inquiry." : "Inquiry not found." };
+  } catch (e) { return { success: false, message: e.toString() }; }
+}
+
+async function handleUpdateInquiry(db, data, auth) {
+  try {
+    const row = await db.prepare("SELECT id, assigned_agent_id FROM inquiries WHERE id = ?").bind(String(data.id || '')).first();
+    if (!row) return { success: false, message: "Inquiry not found." };
+    if (auth.role !== 'Superuser' && row.assigned_agent_id !== auth.uid) return NOT_AUTHORIZED; // Agents work on their own; claim first
+
+    const sets = [], args = [];
+    if (data.status !== undefined) {
+      if (!INQUIRY_STATUSES.includes(data.status)) return { success: false, message: "Invalid status." };
+      sets.push('status = ?'); args.push(data.status);
+    }
+    if (data.notes !== undefined) {
+      sets.push('internal_notes = ?'); args.push(String(data.notes).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim().slice(0, 2000));
+    }
+    if (data.assignedAgentId !== undefined) {
+      if (auth.role !== 'Superuser') return NOT_AUTHORIZED; // only a Superuser hands an inquiry to someone else
+      const target = String(data.assignedAgentId || '');
+      if (target) {
+        const agent = await db.prepare("SELECT id FROM accounts WHERE id = ? AND status = 'Active'").bind(target).first();
+        if (!agent) return { success: false, message: "That person is not an active user." };
+      }
+      sets.push('assigned_agent_id = ?'); args.push(target || null);
+    }
+    if (!sets.length) return { success: false, message: "Nothing to update." };
+    await db.prepare(`UPDATE inquiries SET ${sets.join(', ')}, updated_at = datetime('now') WHERE id = ?`).bind(...args, row.id).run();
     return { success: true };
   } catch (e) { return { success: false, message: e.toString() }; }
 }

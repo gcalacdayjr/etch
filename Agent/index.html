@@ -97,6 +97,11 @@
 
                     <p class="px-2 mb-2 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Settings</p>
                     <ul class="bg-white rounded-2xl border border-gray-200 shadow-sm divide-y divide-gray-100 overflow-hidden mb-6">
+                        <li class=""><button onclick="loadSOA()" class="profile-row w-full flex items-center gap-3 px-4 text-left hover:bg-gray-50 transition" style="min-height: 56px;">
+                            <span class="shrink-0 w-9 h-9 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg></span>
+                            <span class="flex-1 text-sm font-semibold text-gray-800">Statements of Account</span>
+                            <svg class="w-4 h-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                        </button></li>
                         <li class=""><button onclick="openFSModal('updateProfileModal')" class="profile-row w-full flex items-center gap-3 px-4 text-left hover:bg-gray-50 transition" style="min-height: 56px;">
                             <span class="shrink-0 w-9 h-9 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg></span>
                             <span class="flex-1 text-sm font-semibold text-gray-800">Update Details</span>
@@ -229,6 +234,27 @@
                     </div>
                 </div>
 
+
+                <div id="inquiriesView" class="app-view hidden">
+                    <div class="flex items-center gap-2 mb-3">
+                        <div class="relative flex-1">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"><svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg></div>
+                            <label for="inquirySearch" class="sr-only">Search inquiries</label>
+                            <input type="search" id="inquirySearch" class="w-full pl-10 pr-3 py-2 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-sm" placeholder="Search name, phone, product or INQ-..." autocomplete="off">
+                        </div>
+                        <button id="inquiryRefresh" type="button" class="shrink-0 p-2 rounded-lg bg-white border border-gray-200 text-gray-500 hover:text-indigo-600" aria-label="Refresh" title="Refresh">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                        </button>
+                    </div>
+                    <div id="inquiryTabs" class="flex bg-gray-200/70 p-1 rounded-xl mb-3 w-full overflow-x-auto whitespace-nowrap" role="group" aria-label="Inquiry list">
+                        <button type="button" data-tab="new" id="inq-tab-new" aria-pressed="true" onclick="switchInquiryTab('new')" class="tab-btn-inq active flex-1 min-w-[72px] py-2.5 px-3 text-xs font-bold rounded-lg transition whitespace-nowrap bg-white text-indigo-600 shadow-sm">New</button>
+                        <button type="button" data-tab="mine" id="inq-tab-mine" aria-pressed="false" onclick="switchInquiryTab('mine')" class="tab-btn-inq flex-1 min-w-[72px] py-2.5 px-3 text-xs font-bold rounded-lg transition whitespace-nowrap text-gray-500 hover:bg-white/60">Mine</button>
+                        <button type="button" data-tab="all" id="inq-tab-all" aria-pressed="false" onclick="switchInquiryTab('all')" class="tab-btn-inq flex-1 min-w-[72px] py-2.5 px-3 text-xs font-bold rounded-lg transition whitespace-nowrap text-gray-500 hover:bg-white/60">All</button>
+                        <button type="button" data-tab="closed" id="inq-tab-closed" aria-pressed="false" onclick="switchInquiryTab('closed')" class="tab-btn-inq flex-1 min-w-[72px] py-2.5 px-3 text-xs font-bold rounded-lg transition whitespace-nowrap text-gray-500 hover:bg-white/60">Closed</button>
+                    </div>
+                    <div id="inquiryList" class="flex flex-col gap-2 min-h-[40vh] content-start" aria-live="polite"></div>
+                    <div class="text-center mt-4"><button id="inquiryMore" type="button" class="hidden px-5 bg-white border border-gray-300 text-gray-700 font-bold rounded-lg text-sm" style="min-height: 44px;">Load more</button></div>
+                </div>
             </div>
         </main>
 
@@ -265,9 +291,12 @@
                     </button>
                 </div>
 
-                <button onclick="loadSOA()" id="dock-soa" class="dock-tab flex-1 flex flex-col justify-center items-center gap-0.5 rounded-2xl text-[11px] font-semibold transition-all duration-200 text-gray-500 hover:bg-gray-100 h-14 min-w-0">
-                    <svg class="w-6 h-6 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
-                    <span class="truncate">Statements</span>
+                <button onclick="closeAllMenus(); navigateTo('/inquiries')" id="menu-inquiries" class="menu-link flex-1 flex flex-col justify-center items-center gap-0.5 rounded-2xl text-[11px] font-semibold transition-all duration-200 text-gray-500 hover:bg-gray-100 h-14 min-w-0" aria-label="Inquiries">
+                    <span class="relative">
+                        <svg class="w-6 h-6 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path></svg>
+                        <span id="inquiryBadge" class="hidden absolute -top-1.5 -right-3 bg-red-600 text-white text-[10px] font-bold rounded-full text-center leading-[18px]" style="min-width:18px;padding:0 4px" aria-hidden="true">0</span>
+                    </span>
+                    <span class="truncate">Inquiries</span>
                 </button>
 
                 <button onclick="toggleAccountMenu()" id="dock-profile" class="dock-tab flex-1 flex flex-col justify-center items-center gap-0.5 rounded-2xl text-[11px] font-semibold transition-all duration-200 text-gray-500 hover:bg-gray-100 h-14 min-w-0" aria-label="Profile">
@@ -292,6 +321,7 @@
     <script src="js/modals/ledger.js"></script>
     <script src="js/modals/customer.js"></script>
     <script src="js/modals/ledger-sheet.js"></script>
+    <script src="js/modals/inquiry.js"></script>
     <script src="js/components-mount.js"></script>
     <script src="js/globals.js"></script>
     <script src="js/feedback.js"></script>
@@ -308,6 +338,8 @@
     <script src="js/ledger-calc.js"></script>
     <script src="js/ledger-records.js"></script>
     <script src="js/soa.js"></script>
+    <script src="js/inquiries.js"></script>
+    <script src="js/inquiry-detail.js"></script>
     <script src="js/customer.js"></script>
     <script src="js/quotation-form.js"></script>
     <script src="js/quotation-history.js"></script>

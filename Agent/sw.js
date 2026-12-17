@@ -4,7 +4,7 @@
  * Strategy: network-first (always try the latest files), fall back to cache when offline.
  */
 
-const CACHE_NAME = 'etch-system-v7';
+const CACHE_NAME = 'etch-system-v8';
 const CORE_ASSETS = [
     '/',
     '/index.html',
@@ -19,6 +19,7 @@ const CORE_ASSETS = [
     '/js/modals/ledger.js',
     '/js/modals/customer.js',
     '/js/modals/ledger-sheet.js',
+    '/js/modals/inquiry.js',
     '/js/components-mount.js',
     '/js/globals.js',
     '/js/feedback.js',
@@ -35,6 +36,8 @@ const CORE_ASSETS = [
     '/js/ledger-calc.js',
     '/js/ledger-records.js',
     '/js/soa.js',
+    '/js/inquiries.js',
+    '/js/inquiry-detail.js',
     '/js/customer.js',
     '/js/quotation-form.js',
     '/js/quotation-history.js',

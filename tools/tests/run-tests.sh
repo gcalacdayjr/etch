@@ -34,7 +34,7 @@ check_size() { # path limit_bytes
 while IFS= read -r f; do check_size "$f" 24000; done < <(find Agent/js -name '*.js')
 check_size Agent/index.html 40000
 check_size Agent/styles.css 40000
-check_size Agent/worker/URL_API.js 50000   # temporary allowance: split pending (needs the deploy method decided)
+check_size Agent/worker/URL_API.js 64000   # temporary allowance: split pending (needs the deploy method decided; see CODE-1)
 
 echo "== code map up to date =="
 node tools/codemap.mjs --check || fail=1
@@ -62,6 +62,9 @@ node tools/tests/inquiry.test.mjs || fail=1
 echo "== public website Worker: catalog and logo reads =="
 node tools/tests/www-api.test.mjs || fail=1
 
+echo "== inquiries inbox: Worker actions on real SQL =="
+NODE_NO_WARNINGS=1 node tools/tests/inquiries.test.mjs || fail=1
+
 echo "== auth + access rules =="
 node tools/tests/auth.test.mjs || fail=1
 
@@ -73,6 +76,8 @@ fi
 if [ -d tools/tests/node_modules/jsdom ]; then
   node tools/tests/ui.test.mjs || fail=1
   node tools/tests/shell.test.mjs || fail=1
+  echo "== inquiries tab and detail screen (jsdom) =="
+  node tools/tests/inquiries-ui.test.mjs || fail=1
   echo "== public website (pages, catalog, search, form, speed budget) =="
   node tools/tests/www.test.mjs || fail=1
   echo "== public website with live data (loader, fallback, logo, referrers) =="
