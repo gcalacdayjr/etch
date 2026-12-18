@@ -720,6 +720,6 @@ Worker actions: `login -> handleLogin`, `getSession -> handleGetSession`, `updat
 | `README.md` | 37 | 706 |  |
 | `Agent/README.md` | 66 | 2585 |  |
 | `docs/FEATURES.md` | 147 | 6325 |  |
-| `docs/KNOWN-GAPS.md` | 112 | 3512 |  |
+| `docs/KNOWN-GAPS.md` | 114 | 3678 |  |
 | `docs/PLAN-WWW-CONTENT.md` | 75 | 2273 |  |
 | `docs/STANDARDS.md` | 108 | 3151 |  |

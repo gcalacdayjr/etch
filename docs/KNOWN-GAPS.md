@@ -3,14 +3,14 @@
 Things we know about and chose not to do yet. Nothing here is forgotten and nothing here blocks daily use unless a row says so.
 
 **Rules for this file**
-- Found something and not fixing it now? Add a row here in the same commit. Fixed one? Delete its row and say so in `docs/FEATURES.md`.
+- Found something and not fixing it now? Add a row here in the same commit. Finished one? **Keep the row** and start it with **Done (month year)**, so the history stays; say what was built in `docs/FEATURES.md`.
 - Size: S = under an hour, M = a few hours, L = a day or more. Priority: H = do soon, M = when convenient, L = nice to have.
 - Rows marked **owner action** need something done outside the code (Cloudflare dashboard, D1 console).
 
 ## Needs owner action (nothing to code)
 | ID | What | Why it matters |
 |---|---|---|
-| OA-1 | Run `Agent/worker/migrations/001_indexes_and_constraints.sql` in the D1 console (check for duplicate quotation numbers first, query is in the file) | Faster ledger/dashboard loading, and stops two people getting the same quotation number |
+| OA-1 | **Done (December 2026, run by the owner).** Run `Agent/worker/migrations/001_indexes_and_constraints.sql` in the D1 console (check for duplicate quotation numbers first, query is in the file) | Faster ledger/dashboard loading, and stops two people getting the same quotation number |
 | OA-2 | Set Worker secrets `SESSION_SECRET` and `FINANCE_API_KEY` before deploying the new Worker; give the same `FINANCE_API_KEY` to the master finance dashboard as `apiKey` | Without `SESSION_SECRET` nobody can log in; without the key the finance feed is refused |
 | OA-3 | Export the `accounts` table before the first deploy of hashed passwords | After a password is hashed, rolling the Worker back locks that user out |
 | OA-5 | Batch A steps, in order: deploy the new `shared/gas/code.gs` as a new version of the same Apps Script deployment; run website migrations `002`, `003`, `004` in D1 (after `001`); deploy the Agent Worker and `etch-www-api`; then set `GAS_SECRET` in the script and in both Workers (see `shared/gas/README.md`) | Closes the open file service and prepares the database for the website manager and inquiries inbox |
@@ -77,10 +77,12 @@ Things we know about and chose not to do yet. Nothing here is forgotten and noth
 |---|---|---|---|---|---|
 | WEB-1 | **Owner action:** the site is not live. D1 table, Worker, Turnstile and the Pages upload are listed in `www/README.md` | Customers cannot send requests yet | Follow the "Go live" steps | S | **H** |
 | WEB-2 | Contact details (phone, email, Messenger) and the Worker address are empty in `www/data/site.js` | The footer shows no contact info and the quote form says "not switched on yet" | Fill them in | S | **H** |
+| WEB-3 | **Done (December 2026, Batch E).** Quote requests were saved in D1 but staff had no screen for them | Requests waited in the database; the only alert was the optional Messenger message | Built: the Inquiries tab (list, claim, status, notes, create quotation, New badge). See `docs/FEATURES.md` | M | Done |
 | WEB-4 | Without `TURNSTILE_SECRET` the form relies only on a hidden field and 5 requests per hour per address | Spam can get through | Create the free Turnstile widget and set the secret (step 2 and 3 in the README) | S | H |
 | WEB-5 | Product descriptions are drafts written from what the chat bot and portal say (materials, 1 to 2 week lead time, 3 mm / 1 mm standard thickness) | Wording may not match how the business describes its products | Owner reviews `www/data/catalog.js` | S | H |
 | WEB-6 | No product photos. Cards show a coloured tile. The two photos on the home page are hotlinked from Google Drive | Photos make the catalog much more convincing; Drive links are slow and can break | Add real photos as files (compressed WebP or JPEG) and set `image` per product | M | M |
 | WEB-14 | Search engines and social previews still use the built-in favicon and the home photo, because they do not run the page script | The portal logo does not show in Google results or link previews | Once the API address is final, point the static `<link rel="icon">` and `og:image` in all five pages at `/logo` (needs a short tracked change in the HTML) | S | M |
+| WEB-7 | **Done (December 2026, Batch C).** The old site's "Referred by" list was a free-text box here | Referrers were not validated | Built: a dropdown of active agents; choosing one assigns the inquiry to them | S | Done |
 | WEB-8 | Privacy notice is a plain-language draft | May not meet Philippine Data Privacy Act requirements | Have it reviewed by someone qualified before relying on it | S | M |
 | WEB-9 | No analytics | No idea which searches fail or which products people open | Cloudflare Web Analytics is free and cookie-free; add its snippet and a search-miss count | S | M |
 | WEB-10 | Reference picture upload goes through Apps Script and Drive (FILE-2) and is stored as JPEG data labelled PNG (FILE-1) | Works, but is slow for the customer on a weak signal | Same fix as FILE-1 and FILE-2 | M | L |
