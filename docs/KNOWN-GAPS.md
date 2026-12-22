@@ -18,6 +18,7 @@ Things we know about and chose not to do yet. Nothing here is forgotten and noth
 | OA-7 | Batch C step: set `inquiryUrl` in `www/data/site.js` to the Worker address and upload `www/` again. Until then the site shows only its built-in list | The live catalog, logo, photos, contact details and agent list switch on |
 | OA-8 | Batch E steps: make sure migrations `001` and `003` have run, deploy the Agent Worker, upload `Agent/` (cache `etch-system-v8`), then send a test request from the website form and open it under Inquiries | The Inquiries tab works and the badge shows new requests |
 | OA-9 | The new Worker `newagentapi` in `Agent/worker/wrangler.jsonc`: if it replaces the old Worker, set `API_URL` in `Agent/js/globals.js` to its address; set the secrets `SESSION_SECRET`, `FINANCE_API_KEY`, `GAS_URL`, `GAS_SECRET` on it (`keep_vars` only keeps variables that already exist on that Worker) | Without them nobody can sign in on the new Worker |
+| OA-10 | Batch D steps: make sure migrations `002` and `004` have run, the Agent Worker has `GAS_URL` (and `GAS_SECRET` once set), deploy it, upload `Agent/` (cache `etch-system-v9`), then open Profile, Website | The Website manager works; it edits the same data the public site serves |
 | OA-4 | Upload the latest `Agent/` to Pages and hard-refresh twice (cache name is in `Agent/sw.js`) | Old phones keep old files until the service worker updates |
 
 ## Security
@@ -76,13 +77,16 @@ Things we know about and chose not to do yet. Nothing here is forgotten and noth
 | ID | Gap | Impact | Next step | Size | Pri |
 |---|---|---|---|---|---|
 | WEB-1 | **Owner action:** the site is not live. D1 table, Worker, Turnstile and the Pages upload are listed in `www/README.md` | Customers cannot send requests yet | Follow the "Go live" steps | S | **H** |
-| WEB-2 | Contact details (phone, email, Messenger) and the Worker address are empty in `www/data/site.js` | The footer shows no contact info and the quote form says "not switched on yet" | Fill them in | S | **H** |
+| WEB-2 | Contact details (phone, email, Messenger) and the Worker address are empty in `www/data/site.js` | The footer shows no contact info and the quote form says "not switched on yet" | **Contact details: now fill them in the portal (Profile, Website, Photos and contact).** The Worker address (`inquiryUrl`) still goes in `www/data/site.js` | S | **H** |
 | WEB-3 | **Done (December 2026, Batch E).** Quote requests were saved in D1 but staff had no screen for them | Requests waited in the database; the only alert was the optional Messenger message | Built: the Inquiries tab (list, claim, status, notes, create quotation, New badge). See `docs/FEATURES.md` | M | Done |
 | WEB-4 | Without `TURNSTILE_SECRET` the form relies only on a hidden field and 5 requests per hour per address | Spam can get through | Create the free Turnstile widget and set the secret (step 2 and 3 in the README) | S | H |
-| WEB-5 | Product descriptions are drafts written from what the chat bot and portal say (materials, 1 to 2 week lead time, 3 mm / 1 mm standard thickness) | Wording may not match how the business describes its products | Owner reviews `www/data/catalog.js` | S | H |
-| WEB-6 | No product photos. Cards show a coloured tile. The two photos on the home page are hotlinked from Google Drive | Photos make the catalog much more convincing; Drive links are slow and can break | Add real photos as files (compressed WebP or JPEG) and set `image` per product | M | M |
+| WEB-5 | Product descriptions are drafts (now editable from the portal: Profile, Website) written from what the chat bot and portal say (materials, 1 to 2 week lead time, 3 mm / 1 mm standard thickness) | Wording may not match how the business describes its products | Owner reviews `www/data/catalog.js` | S | H |
+| WEB-6 | No product photos yet (the portal Website manager can now upload them; someone has to add them). Cards show a coloured tile. The two photos on the home page are hotlinked from Google Drive | Photos make the catalog much more convincing; Drive links are slow and can break | Add real photos as files (compressed WebP or JPEG) and set `image` per product | M | M |
 | WEB-14 | Search engines and social previews still use the built-in favicon and the home photo, because they do not run the page script | The portal logo does not show in Google results or link previews | Once the API address is final, point the static `<link rel="icon">` and `og:image` in all five pages at `/logo` (needs a short tracked change in the HTML) | S | M |
 | WEB-7 | **Done (December 2026, Batch C).** The old site's "Referred by" list was a free-text box here | Referrers were not validated | Built: a dropdown of active agents; choosing one assigns the inquiry to them | S | Done |
+| WEB-15 | Pictures chosen in the Website manager are uploaded at once. If the person then leaves without saving, that file stays in Drive (replaced, removed and deleted ones are trashed) | A few unused files over time | A scheduled clean-up that lists `www/` files not referenced by any product or setting | M | L |
+| WEB-16 | No draft or preview: a saved change is live at once (a product can be hidden with the switch) | A typo is public until fixed | A "preview" link or a draft flag, only if it becomes a problem | M | L |
+| WEB-17 | One picture per product; the product link (slug) cannot be changed after creation | No gallery; a misspelt link stays | Gallery and a safe rename (keep the old link working) | M | L |
 | WEB-8 | Privacy notice is a plain-language draft | May not meet Philippine Data Privacy Act requirements | Have it reviewed by someone qualified before relying on it | S | M |
 | WEB-9 | No analytics | No idea which searches fail or which products people open | Cloudflare Web Analytics is free and cookie-free; add its snippet and a search-miss count | S | M |
 | WEB-10 | Reference picture upload goes through Apps Script and Drive (FILE-2) and is stored as JPEG data labelled PNG (FILE-1) | Works, but is slow for the customer on a weak signal | Same fix as FILE-1 and FILE-2 | M | L |
@@ -93,7 +97,7 @@ Things we know about and chose not to do yet. Nothing here is forgotten and noth
 ## Planned (written down, not started)
 | ID | What | Where |
 |---|---|---|
-| PLAN-1 | Website manager for Superusers, Agent logo as the site's logo and favicon, "Referred by" from active users, inquiries inbox | `docs/PLAN-WWW-CONTENT.md`. **Batches A, B, C and E are built** (shared file service, tables, seed, public routes, website on live data, inquiries inbox). D (website manager) and F are not started. |
+| PLAN-1 | Website manager for Superusers, Agent logo as the site's logo and favicon, "Referred by" from active users, inquiries inbox | `docs/PLAN-WWW-CONTENT.md`. **Batches A, B, C, D and E are built** (shared file service, tables, seed, public routes, website on live data, Website manager, inquiries inbox). Only F (polish) is not started. |
 
 ## Inquiries inbox
 | ID | Gap | Impact | Next step | Size | Pri |

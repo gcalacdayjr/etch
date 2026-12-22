@@ -8,13 +8,20 @@
 
 const AppComponents = {
     parts: [],
+    views: [],
 
     register(name, html) {
         this.parts.push({ name, html });
     },
 
+    // A whole screen (one of the app's tabs) that is inserted after an element already in index.html
+    registerView(name, html, afterId) {
+        this.views.push({ name, html, afterId });
+    },
+
     mount() {
         if (document.getElementById('app-modals-container')) return;
+        for (const v of this.views) document.getElementById(v.afterId)?.insertAdjacentHTML('afterend', v.html);
         const modalContainer = document.createElement('div');
         modalContainer.id = 'app-modals-container';
         modalContainer.innerHTML = this.parts.map(p => p.html).join('\n');

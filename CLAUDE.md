@@ -105,11 +105,12 @@ Deploy order: D1 migration, then Worker, then site files, so a new page never ca
 | Agent dashboard | `js/dashboard.js`, `dashboard-cards.js`, `dashboard-metrics.js` | tabs/filters/fetch, project cards and rows, money summary + fixed costs |
 | Agent projects and ledger | `js/project.js`, `ledger.js`, `ledger-calc.js`, `ledger-records.js`, `soa.js` | create project, ledger sheet, numbers and payout cards, record form, statement list |
 | Agent inquiries | `js/inquiries.js`, `inquiry-detail.js`, `modals/inquiry.js` | Inquiries tab, list/search/badge, detail screen, claim/status/notes, create quotation |
+| Agent website manager | `js/website.js`, `website-product.js`, `modals/website.js` | Superuser Website manager: products, order, editor, photos, contact |
 | Agent quotations, customers, PDFs | `js/quotation-form.js`, `quotation-history.js`, `quotation_pdf.js`, `soa_pdf.js`, `customer.js` | quotation create/edit/list, PDF previews, customer DB |
 | Agent unused | `js/pwa.js` | legacy blob manifest/SW generator, not loaded |
 | Public website | `www/*.html`, `css/styles.css`, `js/` (`site.js`, `home.js`, `products-page.js`, `quote-page.js`, `lib/search.js`, `lib/validate.js`), `data/site.js`, `data/catalog.js`, `worker/inquiry-api.js`, `worker/migrations/` | customer pages, product search, quote form, inquiry Worker (table `inquiries`) |
 | Messenger bot | `ai-messenger-bot/src/index.js`, `modules/webhook`, `ai`, `messenger`, `state`, `wrangler.toml` | webhook, Gemini reply + pricing prompt, Send API, KV pause/history |
-| Tests and tools | `tools/codemap.mjs`, `tools/tests/run-tests.sh`, `unit.test.mjs`, `auth.test.mjs`, `ui.test.mjs`, `shell.test.mjs`, `surface.test.mjs`, `www.test.mjs`, `inquiry.test.mjs`, `gas.test.mjs`, `migrations.test.mjs`, `www-api.test.mjs`, `www-live.test.mjs`, `inquiries.test.mjs`, `inquiries-ui.test.mjs` | syntax, file references, shell ids, no native dialogs, helpers, mocked-Worker handlers, access rules, jsdom UI + shell behaviour |
+| Tests and tools | `tools/codemap.mjs`, `tools/tests/run-tests.sh`, `unit.test.mjs`, `auth.test.mjs`, `ui.test.mjs`, `shell.test.mjs`, `surface.test.mjs`, `www.test.mjs`, `inquiry.test.mjs`, `gas.test.mjs`, `migrations.test.mjs`, `www-api.test.mjs`, `www-live.test.mjs`, `inquiries.test.mjs`, `inquiries-ui.test.mjs`, `website-admin.test.mjs`, `website-ui.test.mjs` | syntax, file references, shell ids, no native dialogs, helpers, mocked-Worker handlers, access rules, jsdom UI + shell behaviour |
 | Docs | `README.md`, `CLAUDE.md`, `docs/FEATURES.md`, `docs/STANDARDS.md`, `Agent/README.md` | working agreement, method, features, standards, Agent architecture |
 
 ## 7b. Where to look for a feature
@@ -135,6 +136,7 @@ Roles in the code: `Superuser`, `Agent`. Enforced in the Worker (`routeAction` +
 | Group B tab | none | yes |
 | Quotations | own only; cannot edit Approved | all; can edit Approved; sees deleted, restores |
 | Website inquiries | assigned to me + unassigned (can claim); work only on mine | all; can reassign |
+| Website content (products, photos, contact) | none | read and write (Profile, Website) |
 | Customers | read, save | read, save, delete (needs password) |
 | Logos, assign customer to project | none | yes |
 Rule: the UI hides what a role cannot do, the backend refuses it. Every row here has a test that expects a refusal. Add a rule and its test together.
@@ -149,6 +151,7 @@ Rule: the UI hides what a role cannot do, the backend refuses it. Every row here
 
 ## 8. Recent changes (newest last; details in docs/FEATURES.md)
 - 2026-11: hardening pass (escaping, UTC dates, network-first SW, SOA wiring, atomic batches, fixed costs superuser-only, D1 migration 001).
+- 2026-12: Batch D of `docs/PLAN-WWW-CONTENT.md`: Superuser **Website** manager (Profile, Website): products, order, editor with picture upload, home photos, contact details; live on the public site. Cache `etch-system-v9`.
 - 2026-12: Batch E of `docs/PLAN-WWW-CONTENT.md`: Inquiries tab (tab bar is now Home, Quotes, +, Inquiries, Profile), role-filtered list, claim/assign/status/notes, create quotation from an inquiry, New badge. Cache `etch-system-v8`.
 - 2026-12: Batch C of `docs/PLAN-WWW-CONTENT.md`: website pages read live data (`catalog-loader.js`) with built-in fallback; "Referred by" dropdown of active agents; logo/favicon from the portal; home photos and contact details from settings. Live only when `inquiryUrl` is set in `www/data/site.js`.
 - 2026-12: Batch B of `docs/PLAN-WWW-CONTENT.md`: website Worker serves `GET /catalog` (products, photos, contact, active agent names) and `GET /logo`; quote requests assign the inquiry to the referring agent. Website pages not switched to it yet (Batch C).

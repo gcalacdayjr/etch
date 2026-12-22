@@ -186,6 +186,15 @@ async function routeAction(action, data, payload, auth, env) {
     case 'claimInquiry': return handleClaimInquiry(db, data, auth);
     case 'updateInquiry': return handleUpdateInquiry(db, data, auth);
 
+    // --- WEBSITE CONTENT (Superuser only) ---
+    case 'listSiteProducts': return isSuper ? handleListSiteProducts(db) : NOT_AUTHORIZED;
+    case 'saveSiteProduct': return isSuper ? handleSaveSiteProduct(db, env, data, auth) : NOT_AUTHORIZED;
+    case 'deleteSiteProduct': return isSuper ? handleDeleteSiteProduct(db, env, data) : NOT_AUTHORIZED;
+    case 'reorderSiteProducts': return isSuper ? handleReorderSiteProducts(db, data) : NOT_AUTHORIZED;
+    case 'getSiteSettings': return isSuper ? handleGetSiteSettings(db) : NOT_AUTHORIZED;
+    case 'saveSiteSettings': return isSuper ? handleSaveSiteSettings(db, env, data, auth) : NOT_AUTHORIZED;
+    case 'uploadSiteMedia': return isSuper ? handleUploadSiteMedia(env, data) : NOT_AUTHORIZED;
+
     // --- CUSTOMERS ---
     case 'getCustomers': return handleGetCustomers(db, data);
     case 'saveCustomer': return handleSaveCustomer(db, { ...data, userId: auth.uid });
@@ -1002,6 +1011,165 @@ async function handleUpdateInquiry(db, data, auth) {
     await db.prepare(`UPDATE inquiries SET ${sets.join(', ')}, updated_at = datetime('now') WHERE id = ?`).bind(...args, row.id).run();
     return { success: true };
   } catch (e) { return { success: false, message: e.toString() }; }
+}
+
+// ==========================================
+// WEBSITE CONTENT (Superuser): the products, photos and contact details shown on www.
+// The public site reads them through GET /catalog in www/worker/inquiry-api.js. Changes are live at once
+// (browsers may keep the old list for up to 10 minutes).
+// ==========================================
+const SITE_TYPES = ['letters', 'marker', 'signboard', 'sticker']; // keep equal to ETCH_TYPES in www/data/catalog.js (a test checks)
+const SITE_SETTING_KEYS = ['hero_image_url', 'about_image_url', 'contact_phone', 'contact_email', 'contact_messenger', 'contact_facebook'];
+const NOT_SET_UP_SITE = { success: false, message: "Website content is not set up yet (run the website database migrations 002 and 004)." };
+
+const cleanText = (v, max) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim().slice(0, max);
+const isHttpsUrl = (u) => typeof u === 'string' && /^https:\/\/\S+$/i.test(u.trim());
+
+function cleanList(v, maxItems, maxLen) {
+  const out = [];
+  for (const item of (Array.isArray(v) ? v : [])) {
+    const t = cleanText(item, maxLen);
+    if (t && !out.includes(t) && out.length < maxItems) out.push(t);
+  }
+  return out;
+}
+
+function validateSiteProduct(i) {
+  const errors = {}, clean = {};
+  clean.name = cleanText(i.name, 120);
+  if (clean.name.length < 2) errors.name = 'Please enter a product name.';
+  clean.type = cleanText(i.type, 30);
+  if (!SITE_TYPES.includes(clean.type)) errors.type = 'Please choose a type.';
+  clean.materials = cleanList(i.materials, 5, 60).filter(m => m.length >= 2);
+  if (!clean.materials.length) errors.materials = 'Add at least one material.';
+  clean.summary = cleanText(i.summary, 300);
+  if (clean.summary.length < 5) errors.summary = 'Write a short summary (shown on the product card).';
+  clean.description = cleanText(i.description, 2000);
+  clean.sizes = cleanText(i.sizes, 300);
+  clean.details = cleanList(i.details, 12, 200);
+  clean.keywords = cleanList(i.keywords, 30, 40);
+  clean.featured = i.featured === true ? 1 : 0;
+  clean.published = i.published === false ? 0 : 1;
+  clean.imageUrl = cleanText(i.imageUrl, 600);
+  if (clean.imageUrl && !isHttpsUrl(clean.imageUrl)) errors.imageUrl = 'The picture address must start with https://.';
+  return { ok: Object.keys(errors).length === 0, errors, clean };
+}
+
+function parseJsonList(v) { try { const a = JSON.parse(v); return Array.isArray(a) ? a.map(String) : []; } catch (e) { return []; } }
+
+function toSiteProduct(r) {
+  return { id: r.id, slug: r.slug, name: r.name, type: r.type, materials: parseJsonList(r.materials), summary: r.summary || '', description: r.description || '',
+    sizes: r.sizes || '', details: parseJsonList(r.details), keywords: parseJsonList(r.keywords), featured: !!r.featured, published: !!r.published,
+    image_url: r.image_url || '', sort_order: r.sort_order, updated_at: r.updated_at, updated_by: r.updated_by };
+}
+
+async function uniqueSiteSlug(db, name) {
+  const base = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'product';
+  for (let n = 1; n < 50; n++) {
+    const slug = n === 1 ? base : `${base}-${n}`;
+    if (!(await db.prepare("SELECT id FROM site_products WHERE slug = ?").bind(slug).first())) return slug;
+  }
+  return `${base}-${crypto.randomUUID().slice(0, 6)}`;
+}
+
+// Best effort: move a replaced or deleted picture to the Drive trash (the file service refuses anything outside our folder)
+async function trashDriveFile(env, url) {
+  const m = /drive\.google\.com\/file\/d\/([\w-]+)/.exec(String(url || '')) || /lh3\.googleusercontent\.com\/d\/([\w-]+)/.exec(String(url || ''));
+  if (m && env.GAS_URL) await proxyToGAS(env, { action: 'deleteFile', data: { fileId: m[1] } });
+}
+
+async function handleListSiteProducts(db) {
+  try {
+    const { results } = await db.prepare("SELECT * FROM site_products ORDER BY sort_order ASC, name ASC").all();
+    return { success: true, data: { products: (results || []).map(toSiteProduct) } };
+  } catch (e) { return /no such table/i.test(String(e)) ? NOT_SET_UP_SITE : { success: false, message: e.toString() }; }
+}
+
+async function handleSaveSiteProduct(db, env, data, auth) {
+  try {
+    const v = validateSiteProduct(data);
+    if (!v.ok) return { success: false, message: "Please fix the highlighted fields.", errors: v.errors };
+    const c = v.clean;
+    let id = String(data.id || '');
+    if (id) {
+      const old = await db.prepare("SELECT id, image_url FROM site_products WHERE id = ?").bind(id).first();
+      if (!old) return { success: false, message: "Product not found." };
+      await db.prepare("UPDATE site_products SET name = ?, type = ?, materials = ?, summary = ?, description = ?, sizes = ?, details = ?, keywords = ?, featured = ?, published = ?, image_url = ?, updated_at = datetime('now'), updated_by = ? WHERE id = ?")
+        .bind(c.name, c.type, JSON.stringify(c.materials), c.summary, c.description, c.sizes, JSON.stringify(c.details), JSON.stringify(c.keywords), c.featured, c.published, c.imageUrl || null, auth.name, id).run();
+      if (old.image_url && old.image_url !== c.imageUrl) await trashDriveFile(env, old.image_url);
+    } else {
+      id = crypto.randomUUID();
+      const slug = await uniqueSiteSlug(db, c.name);
+      const top = await db.prepare("SELECT COALESCE(MAX(sort_order), 0) AS m FROM site_products").first();
+      await db.prepare("INSERT INTO site_products (id, slug, name, type, materials, summary, description, sizes, details, keywords, featured, published, image_url, sort_order, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+        .bind(id, slug, c.name, c.type, JSON.stringify(c.materials), c.summary, c.description, c.sizes, JSON.stringify(c.details), JSON.stringify(c.keywords), c.featured, c.published, c.imageUrl || null, (Number(top && top.m) || 0) + 10, auth.name).run();
+    }
+    const row = await db.prepare("SELECT * FROM site_products WHERE id = ?").bind(id).first();
+    return { success: true, data: { product: toSiteProduct(row) } };
+  } catch (e) { return /no such table/i.test(String(e)) ? NOT_SET_UP_SITE : { success: false, message: e.toString() }; }
+}
+
+async function handleDeleteSiteProduct(db, env, data) {
+  try {
+    const row = await db.prepare("SELECT id, image_url FROM site_products WHERE id = ?").bind(String(data.id || '')).first();
+    if (!row) return { success: false, message: "Product not found." };
+    await db.prepare("DELETE FROM site_products WHERE id = ?").bind(row.id).run();
+    if (row.image_url) await trashDriveFile(env, row.image_url);
+    return { success: true };
+  } catch (e) { return { success: false, message: e.toString() }; }
+}
+
+async function handleReorderSiteProducts(db, data) {
+  try {
+    const ids = Array.isArray(data.ids) ? data.ids.map(String).slice(0, 200) : null;
+    if (!ids || !ids.length) return { success: false, message: "Nothing to reorder." };
+    await db.batch(ids.map((id, i) => db.prepare("UPDATE site_products SET sort_order = ?, updated_at = datetime('now') WHERE id = ?").bind((i + 1) * 10, id)));
+    return { success: true };
+  } catch (e) { return { success: false, message: e.toString() }; }
+}
+
+async function handleGetSiteSettings(db) {
+  try {
+    const { results } = await db.prepare("SELECT key, value FROM site_settings").all();
+    const settings = {};
+    for (const r of (results || [])) if (SITE_SETTING_KEYS.includes(r.key)) settings[r.key] = r.value || '';
+    return { success: true, data: { settings } };
+  } catch (e) { return /no such table/i.test(String(e)) ? NOT_SET_UP_SITE : { success: false, message: e.toString() }; }
+}
+
+async function handleSaveSiteSettings(db, env, data, auth) {
+  try {
+    const input = (data.values && typeof data.values === 'object') ? data.values : {};
+    const errors = {}, clean = {};
+    for (const key of SITE_SETTING_KEYS) {
+      if (input[key] === undefined) continue;
+      const raw = cleanText(input[key], 600);
+      if (key === 'contact_phone') clean[key] = raw.replace(/[^0-9+()\-\s]/g, '').replace(/\s+/g, ' ').trim().slice(0, 30);
+      else if (key === 'contact_email') { if (raw && !/^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']{2,}$/.test(raw)) errors[key] = 'Please enter a valid email address.'; clean[key] = raw; }
+      else { if (raw && !isHttpsUrl(raw)) errors[key] = 'The address must start with https://.'; clean[key] = raw; }
+    }
+    if (Object.keys(errors).length) return { success: false, message: "Please fix the highlighted fields.", errors };
+    const keys = Object.keys(clean);
+    if (!keys.length) return { success: false, message: "Nothing to save." };
+    const before = {};
+    for (const r of ((await db.prepare("SELECT key, value FROM site_settings").all()).results || [])) before[r.key] = r.value;
+    await db.batch(keys.map(k => db.prepare("INSERT INTO site_settings (key, value, updated_at, updated_by) VALUES (?, ?, datetime('now'), ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at, updated_by = excluded.updated_by")
+      .bind(k, clean[k], auth.name)));
+    for (const k of ['hero_image_url', 'about_image_url']) if (clean[k] !== undefined && before[k] && before[k] !== clean[k]) await trashDriveFile(env, before[k]);
+    return { success: true, data: { saved: keys } };
+  } catch (e) { return /no such table/i.test(String(e)) ? NOT_SET_UP_SITE : { success: false, message: e.toString() }; }
+}
+
+// Stores a picture for the website through the shared file service and returns its link (nothing is attached yet)
+async function handleUploadSiteMedia(env, data) {
+  if (!['product', 'photo'].includes(data.kind)) return { success: false, message: "Unknown picture type." };
+  const m = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(data.image || ''));
+  if (!m) return { success: false, message: "Please choose a PNG, JPG or WebP picture." };
+  const bytes = Math.floor(m[2].length * 3 / 4) - (m[2].endsWith('==') ? 2 : m[2].endsWith('=') ? 1 : 0);
+  if (bytes > 5 * 1024 * 1024) return { success: false, message: "That picture is too large (5 MB limit)." };
+  if (!env.GAS_URL) return { success: false, message: "The file service is not configured (GAS_URL)." };
+  const res = await proxyToGAS(env, { action: 'uploadFile', data: { base64: data.image, fileName: `${data.kind}_${Date.now()}`, folderPath: ['www', data.kind === 'photo' ? 'photos' : 'products'] } });
+  return res && res.fileUrl ? { success: true, data: { url: res.fileUrl } } : { success: false, message: "The upload did not work. Please try again." };
 }
 
 // Calls the shared Apps Script file service (shared/gas/code.gs). Sends the shared secret when GAS_SECRET is set.

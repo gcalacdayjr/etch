@@ -164,6 +164,7 @@ const AuthManager = {
         // Superuser-only sections
         const logoSection = document.getElementById('logoUploadSection');
         if (logoSection) logoSection.classList.toggle('hidden', sessionRole !== 'Superuser');
+        document.getElementById('websiteRow')?.classList.toggle('hidden', sessionRole !== 'Superuser'); // the Website manager is for Superusers only
 
         const prev1 = document.getElementById('logoPreview1');
         const prev2 = document.getElementById('logoPreview2');
