@@ -68,6 +68,9 @@ NODE_NO_WARNINGS=1 node tools/tests/inquiries.test.mjs || fail=1
 echo "== website manager: Worker actions on real SQL + end to end with the public catalog =="
 NODE_NO_WARNINGS=1 node tools/tests/website-admin.test.mjs || fail=1
 
+echo "== refresh keeps you signed in (real screens + real Worker + real SQL) =="
+NODE_NO_WARNINGS=1 node tools/tests/refresh.test.mjs || fail=1
+
 echo "== auth + access rules =="
 node tools/tests/auth.test.mjs || fail=1
 

@@ -26,7 +26,7 @@ Never open a whole file just to change one function. `~tok` is roughly bytes / 4
 | `Agent/js/feedback.js` | 200 | 2375 | toasts and confirm / password dialogs (replace native alert, confirm, prompt) Loaded right after globals.js. Uses inline `position:fixed` (not Tailwind's .fixed) so the |
 | `Agent/js/router.js` | 170 | 1476 | Client-Side Hash Routing & View Management |
 | `Agent/js/ui.js` | 223 | 2310 | Global UI shell: loading overlay, windows (modals) with Escape + focus, menus, profile page, + sheet. Sign-in/session: auth.js. Account settings forms: account.js. Toasts/dialogs: feedback.js. |
-| `Agent/js/auth.js` | 183 | 1856 | sign-in, session restore (signed token), forced first-time password change, logout, loading the app. Worker actions: login, getSession, updateCredentials. UI helpers come from ui.js (UIManager). |
+| `Agent/js/auth.js` | 195 | 2138 | sign-in, session restore (signed token), forced first-time password change, logout, loading the app. Worker actions: login, getSession, updateCredentials. UI helpers come from ui.js (UIManager). |
 | `Agent/js/account.js` | 158 | 1987 | account settings forms: first-time setup, signature, profile photo, profile details, password, company logos. Markup: js/modals/account.js. Worker actions: updateCredentials, uploadSignature, uploadAvatar, |
 | `Agent/js/privacy.js` | 39 | 366 | Amount hiding: fmt() currency formatter (shows *** when hidden) and toggleAmountVisibility(). |
 | `Agent/js/dashboard.js` | 365 | 4343 | Macro Dashboard core: tabs, filters, fetch, render orchestration, swipe. Project cards/rows: dashboard-cards.js. Money summary + fixed costs: dashboard-metrics.js. Statement button: soa.js. |
@@ -190,9 +190,9 @@ Never open a whole file just to change one function. `~tok` is roughly bytes / 4
 - `AuthManager._clearSavedLogin()` L42-48
 - `AuthManager.logout()` L49-58
 - `AuthManager.doLogin()` L59-82
-- `AuthManager.restoreSession()` L83-104
-- `AuthManager._applySession()` L105-143
-- `AuthManager.loadMainApp()` L144-183
+- `AuthManager.restoreSession()` L83-116
+- `AuthManager._applySession()` L117-155
+- `AuthManager.loadMainApp()` L156-195
 
 </details>
 
@@ -760,7 +760,8 @@ Worker actions: `login -> handleLogin`, `getSession -> handleGetSession`, `updat
 | `tools/tests/inquiries.test.mjs` | 174 | 3580 | Portal Worker: the inquiries inbox actions, tested against REAL SQL (SQLite) with the real migrations. |
 | `tools/tests/inquiry.test.mjs` | 181 | 3294 | Tests for the public inquiry Worker (www/worker/inquiry-api.js) with a mocked D1 and mocked outside calls. |
 | `tools/tests/migrations.test.mjs` | 93 | 2194 | Runs the real SQL migrations (and the SQL the inquiry Worker uses) against an in-memory SQLite, which is what D1 is. Catches typos, wrong column names and "not safe to re-run" mistakes before they reach the real database. |
-| `tools/tests/run-tests.sh` | 95 | 1127 |  |
+| `tools/tests/refresh.test.mjs` | 98 | 1778 | "Refreshing the portal keeps you signed in": the real portal screens talk to the real Worker (real SQL) in a simulated browser. Browser 1 signs in; browser 2 starts with the same saved storage (that is what a refresh is). |
+| `tools/tests/run-tests.sh` | 98 | 1163 |  |
 | `tools/tests/shell.test.mjs` | 122 | 2242 | App shell behaviour in jsdom: profile page, + action sheet, avatars, dashboard filters and default view. Checks behaviour only. How it looks on a phone still needs a person. |
 | `tools/tests/surface.test.mjs` | 78 | 1241 | Structure safety net for refactors: loads the real index.html script list in jsdom and checks 1. every script loads without error, |
 | `tools/tests/ui.test.mjs` | 137 | 2025 | UI behaviour tests in jsdom (no real browser): toasts, dialogs, a11y helper, modal Escape/focus. This checks behaviour, not looks: a person still needs to look at the screens on a phone. |
@@ -776,10 +777,10 @@ Worker actions: `login -> handleLogin`, `getSession -> handleGetSession`, `updat
 
 | file | lines | ~tok | what it is |
 |---|---:|---:|---|
-| `CLAUDE.md` | 165 | 5075 |  |
+| `CLAUDE.md` | 165 | 5080 |  |
 | `README.md` | 37 | 706 |  |
 | `Agent/README.md` | 66 | 2620 |  |
-| `docs/FEATURES.md` | 157 | 7088 |  |
+| `docs/FEATURES.md` | 163 | 7490 |  |
 | `docs/KNOWN-GAPS.md` | 118 | 4001 |  |
 | `docs/PLAN-WWW-CONTENT.md` | 75 | 2276 |  |
 | `docs/STANDARDS.md` | 108 | 3151 |  |

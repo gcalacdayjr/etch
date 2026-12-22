@@ -93,11 +93,23 @@ const AuthManager = {
             this._applySession(res);
         } else {
             const feedback = document.getElementById('loginFeedback');
+            const uInput = document.getElementById('loginUser');
+            try { const u = localStorage.getItem('etch_u'); if (u && uInput) uInput.value = u; } catch (e) {}
             if (res.authError) {
+                // The server did not accept the saved sign-in (expired, or the server's session secret changed).
                 this._clearSavedLogin();
                 sessionToken = "";
+                if (feedback) feedback.textContent = "Please sign in again. Your saved sign-in has expired or was not accepted.";
+                console.warn('Saved session not accepted:', res.message);
             } else if (feedback) {
-                feedback.innerText = "Could not reach the server. Check your connection and reload.";
+                // A network or server problem: the saved sign-in is kept, so Try again can pick up where you were.
+                const why = String((res && res.message) || '').slice(0, 120);
+                feedback.textContent = "Could not reach the server" + (why ? " (" + why + ")" : "") + ". You are still signed in on this device. ";
+                const retry = document.createElement('button');
+                retry.type = 'button'; retry.id = 'restoreRetry'; retry.textContent = 'Try again';
+                retry.className = 'underline font-bold text-indigo-600';
+                retry.addEventListener('click', () => { feedback.textContent = ''; this.restoreSession(token); });
+                feedback.appendChild(retry);
             }
         }
     },
