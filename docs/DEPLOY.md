@@ -6,7 +6,7 @@ Read with `node tools/q.mjs doc deploy <words>`. Owner steps are also tracked as
 | Part | What it is | Where it runs |
 |---|---|---|
 | Portal site | `Agent/` | Cloudflare Pages (upload the folder) |
-| Portal API | `Agent/worker/URL_API.js` | Worker (`agent-api` or the new `newagentapi`) |
+| Portal API | `Agent/worker/URL_API.js` | Worker `agent-api` (decided December 2026: the old Worker is the one we keep) |
 | Website | `www/` without `www/worker/` | Cloudflare Pages (upload the folder) |
 | Website API | `www/worker/inquiry-api.js` | Worker `etch-www-api`, address `api.etchsignage.com` |
 | Messenger bot | `ai-messenger-bot/` | Worker `etch-auto-reply` (not changed by these batches) |
@@ -17,8 +17,8 @@ Read with `node tools/q.mjs doc deploy <words>`. Owner steps are also tracked as
 **Portal Worker**
 - Binding: D1 `DB` -> `agentetch`.
 - Secrets: `SESSION_SECRET` (required, long random; without it nobody can sign in), `GAS_URL` (the Apps Script web app address), `GAS_SECRET` (after step 6), `FINANCE_API_KEY` (only if the master finance dashboard reads from here; give it the same value there as `apiKey`).
-- `Agent/worker/wrangler.jsonc` (Git deploy): `main` is `URL_API.js`, binding is `DB`, `keep_vars: true`. A new or renamed Worker starts with NO secrets: set them again.
-- `API_URL` in `Agent/js/globals.js` must be the address of this Worker.
+- `Agent/worker/wrangler.jsonc` (Git deploy): `name` is `agent-api` (it must equal the Worker's real name), `main` is `URL_API.js`, binding is `DB`, `keep_vars: true`. The Worker keeps its secrets and variables when deployed from Git. Never rename it: a new name is a new Worker with NO secrets and a new address.
+- `API_URL` in `Agent/js/globals.js` is `https://agent-api.gcalacdayjr.workers.dev/` and stays as it is, so nobody has to sign in again. If a second Worker `newagentapi` exists in the dashboard, delete it.
 
 **Website Worker `etch-www-api`**
 - Binding: D1 `DB` -> the **same** `agentetch` (it reads `accounts` for the "Referred by" list and `app_config` for the logo).
@@ -36,7 +36,7 @@ Read with `node tools/q.mjs doc deploy <words>`. Owner steps are also tracked as
 1. **Back up.** D1 console: `SELECT * FROM accounts;` and keep the result (or `wrangler d1 export`). Portal migration `001` is already done.
 2. **Database.** In the D1 console of `agentetch`, run these files from `www/worker/migrations/` in order: `001_inquiries.sql`, `002_site_content.sql`, `003_inquiries_workflow.sql`, `004_seed_site_content.sql`. `003` runs **once** ("duplicate column name" means it already ran, fine). `001`, `002` and `004` are safe to re-run. Check: `SELECT COUNT(*) FROM site_products;` gives 8, and `PRAGMA table_info(inquiries);` lists `assigned_agent_id`.
 3. **Apps Script.** Replace the project's code with `shared/gas/code.gs`, then Deploy, Manage deployments, edit the existing web app, Version: New version (same deployment, so the address does not change). No secret yet, so nothing can break.
-4. **Portal Worker.** Create a long random value for `SESSION_SECRET` (for example `openssl rand -hex 32`, or a password manager's 40+ character password), set the secrets above, deploy, then make sure `API_URL` matches. Changing `SESSION_SECRET` later signs everyone out.
+4. **Portal Worker** (`agent-api`). Check that `SESSION_SECRET`, `GAS_URL` and (if used) `FINANCE_API_KEY` already exist on it; if `SESSION_SECRET` is missing, create a long random value for it (for example `openssl rand -hex 32`, or a password manager's 40+ character password) Then deploy the new code (Git or paste). Changing `SESSION_SECRET` later signs everyone out.
 5. **Website Worker.** Create Turnstile (site key and secret) for `www.etchsignage.com`. Create `etch-www-api`, bind D1 `DB` to the same database, set the variable and secrets, deploy. Test `GET <worker address>/catalog` in a browser: you should see the products. Add `api.etchsignage.com` and the rate-limiting rule.
 6. **The shared secret.** Pick one long random value. Set Script Property `GAS_SECRET` in Apps Script, then `GAS_SECRET` on **both** Workers. Check: `ping` answers `secured: true`; upload a picture in the portal to confirm.
 7. **Sites.** Upload `Agent/` to the portal Pages project and hard-refresh twice (cache `etch-system-v9`). Fill `inquiryUrl` and `turnstileSiteKey` in `www/data/site.js`, upload `www/` (without `worker/`), and test on the `*.pages.dev` address: search, a product, a test request.

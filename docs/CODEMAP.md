@@ -781,10 +781,10 @@ Worker actions: `login -> handleLogin`, `getSession -> handleGetSession`, `updat
 | `CLAUDE.md` | 80 | 2205 |  |
 | `README.md` | 38 | 861 |  |
 | `Agent/README.md` | 66 | 2620 |  |
-| `docs/CHANGELOG.md` | 22 | 916 |  |
-| `docs/DEPLOY.md` | 55 | 1541 |  |
+| `docs/CHANGELOG.md` | 23 | 962 |  |
+| `docs/DEPLOY.md` | 55 | 1643 |  |
 | `docs/FEATURES.md` | 163 | 7490 |  |
-| `docs/KNOWN-GAPS.md` | 118 | 4001 |  |
+| `docs/KNOWN-GAPS.md` | 118 | 4018 |  |
 | `docs/LESSONS.md` | 11 | 219 |  |
 | `docs/PLAN-WWW-CONTENT.md` | 75 | 2276 |  |
 | `docs/REPO-MAP.md` | 22 | 865 |  |

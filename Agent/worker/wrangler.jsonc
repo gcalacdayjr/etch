@@ -1,5 +1,5 @@
 {
-  "name": "newagentapi",
+  "name": "agent-api",
   "main": "URL_API.js",
   "compatibility_date": "2026-12-05",
   "keep_vars": true,
