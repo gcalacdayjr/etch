@@ -26,7 +26,7 @@ Never open a whole file just to change one function. `~tok` is roughly bytes / 4
 | `Agent/js/feedback.js` | 200 | 2375 | toasts and confirm / password dialogs (replace native alert, confirm, prompt) Loaded right after globals.js. Uses inline `position:fixed` (not Tailwind's .fixed) so the |
 | `Agent/js/router.js` | 170 | 1476 | Client-Side Hash Routing & View Management |
 | `Agent/js/ui.js` | 223 | 2310 | Global UI shell: loading overlay, windows (modals) with Escape + focus, menus, profile page, + sheet. Sign-in/session: auth.js. Account settings forms: account.js. Toasts/dialogs: feedback.js. |
-| `Agent/js/auth.js` | 195 | 2138 | sign-in, session restore (signed token), forced first-time password change, logout, loading the app. Worker actions: login, getSession, updateCredentials. UI helpers come from ui.js (UIManager). |
+| `Agent/js/auth.js` | 201 | 2290 | sign-in, session restore (signed token), forced first-time password change, logout, loading the app. Worker actions: login, getSession, updateCredentials. UI helpers come from ui.js (UIManager). |
 | `Agent/js/account.js` | 158 | 1987 | account settings forms: first-time setup, signature, profile photo, profile details, password, company logos. Markup: js/modals/account.js. Worker actions: updateCredentials, uploadSignature, uploadAvatar, |
 | `Agent/js/privacy.js` | 39 | 366 | Amount hiding: fmt() currency formatter (shows *** when hidden) and toggleAmountVisibility(). |
 | `Agent/js/dashboard.js` | 365 | 4343 | Macro Dashboard core: tabs, filters, fetch, render orchestration, swipe. Project cards/rows: dashboard-cards.js. Money summary + fixed costs: dashboard-metrics.js. Statement button: soa.js. |
@@ -189,10 +189,10 @@ Never open a whole file just to change one function. `~tok` is roughly bytes / 4
 - `AuthManager.initAuth()` L8-41
 - `AuthManager._clearSavedLogin()` L42-48
 - `AuthManager.logout()` L49-58
-- `AuthManager.doLogin()` L59-82
-- `AuthManager.restoreSession()` L83-116
-- `AuthManager._applySession()` L117-155
-- `AuthManager.loadMainApp()` L156-195
+- `AuthManager.doLogin()` L59-88
+- `AuthManager.restoreSession()` L89-122
+- `AuthManager._applySession()` L123-161
+- `AuthManager.loadMainApp()` L162-201
 
 </details>
 
@@ -484,7 +484,7 @@ Never open a whole file just to change one function. `~tok` is roughly bytes / 4
 |---|---:|---:|---|
 | `Agent/index.html` | 338 | 9150 |  |
 | `Agent/styles.css` | 293 | 3624 | Custom Scrollbar |
-| `Agent/sw.js` | 100 | 734 | Core Service Worker for Etch System PWA Strategy: network-first (always try the latest files), fall back to cache when offline. |
+| `Agent/sw.js` | 100 | 735 | Core Service Worker for Etch System PWA Strategy: network-first (always try the latest files), fall back to cache when offline. |
 
 <details><summary><code>Agent/styles.css</code></summary>
 
@@ -760,11 +760,11 @@ Worker actions: `login -> handleLogin`, `getSession -> handleGetSession`, `updat
 | `tools/tests/inquiries.test.mjs` | 174 | 3580 | Portal Worker: the inquiries inbox actions, tested against REAL SQL (SQLite) with the real migrations. |
 | `tools/tests/inquiry.test.mjs` | 181 | 3294 | Tests for the public inquiry Worker (www/worker/inquiry-api.js) with a mocked D1 and mocked outside calls. |
 | `tools/tests/migrations.test.mjs` | 93 | 2194 | Runs the real SQL migrations (and the SQL the inquiry Worker uses) against an in-memory SQLite, which is what D1 is. Catches typos, wrong column names and "not safe to re-run" mistakes before they reach the real database. |
-| `tools/tests/refresh.test.mjs` | 98 | 1778 | "Refreshing the portal keeps you signed in": the real portal screens talk to the real Worker (real SQL) in a simulated browser. Browser 1 signs in; browser 2 starts with the same saved storage (that is what a refresh is). |
+| `tools/tests/refresh.test.mjs` | 108 | 2059 | "Refreshing the portal keeps you signed in": the real portal screens talk to the real Worker (real SQL) in a simulated browser. Browser 1 signs in; browser 2 starts with the same saved storage (that is what a refresh is). |
 | `tools/tests/run-tests.sh` | 103 | 1216 |  |
 | `tools/tests/shell.test.mjs` | 122 | 2242 | App shell behaviour in jsdom: profile page, + action sheet, avatars, dashboard filters and default view. Checks behaviour only. How it looks on a phone still needs a person. |
 | `tools/tests/surface.test.mjs` | 78 | 1241 | Structure safety net for refactors: loads the real index.html script list in jsdom and checks 1. every script loads without error, |
-| `tools/tests/tools.test.mjs` | 69 | 1195 | The cheap-lookup tools (tools/q.mjs, tools/ship.sh) and the docs they depend on. |
+| `tools/tests/tools.test.mjs` | 69 | 1204 | The cheap-lookup tools (tools/q.mjs, tools/ship.sh) and the docs they depend on. |
 | `tools/tests/ui.test.mjs` | 137 | 2025 | UI behaviour tests in jsdom (no real browser): toasts, dialogs, a11y helper, modal Escape/focus. This checks behaviour, not looks: a person still needs to look at the screens on a phone. |
 | `tools/tests/unit.test.mjs` | 98 | 1424 | Unit tests: browser helpers (globals.js) and Worker handlers with a mocked D1. |
 | `tools/tests/website-admin.test.mjs` | 173 | 3897 | Portal Worker: website content management (Superuser only), on REAL SQL with the real migrations, plus an end-to-end check that what is saved here is what the public site's GET /catalog returns. |
@@ -781,9 +781,9 @@ Worker actions: `login -> handleLogin`, `getSession -> handleGetSession`, `updat
 | `CLAUDE.md` | 80 | 2205 |  |
 | `README.md` | 38 | 861 |  |
 | `Agent/README.md` | 66 | 2620 |  |
-| `docs/CHANGELOG.md` | 23 | 962 |  |
-| `docs/DEPLOY.md` | 55 | 1643 |  |
-| `docs/FEATURES.md` | 163 | 7490 |  |
+| `docs/CHANGELOG.md` | 24 | 1006 |  |
+| `docs/DEPLOY.md` | 56 | 1719 |  |
+| `docs/FEATURES.md` | 164 | 7557 |  |
 | `docs/KNOWN-GAPS.md` | 118 | 4018 |  |
 | `docs/LESSONS.md` | 11 | 219 |  |
 | `docs/PLAN-WWW-CONTENT.md` | 75 | 2276 |  |

@@ -43,7 +43,7 @@ ok('where: output is short', q('where', 'js').out.split('\n').length <= 17);
 
 // ---- log ----
 r = q('log', '3');
-ok('log: the latest changes, newest last', r.out.trim().split('\n').length === 3 && /token diet/.test(r.out));
+ok('log: the latest changes, newest last', r.out.trim().split('\n').length === 3 && r.out.trim().split('\n').every(l => /^- 20\d\d-\d\d: /.test(l)));
 
 // ---- ship.sh ----
 ok('ship.sh: valid bash', spawnSync('bash', ['-n', 'tools/ship.sh']).status === 0);

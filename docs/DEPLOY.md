@@ -39,7 +39,7 @@ Read with `node tools/q.mjs doc deploy <words>`. Owner steps are also tracked as
 4. **Portal Worker** (`agent-api`). Check that `SESSION_SECRET`, `GAS_URL` and (if used) `FINANCE_API_KEY` already exist on it; if `SESSION_SECRET` is missing, create a long random value for it (for example `openssl rand -hex 32`, or a password manager's 40+ character password) Then deploy the new code (Git or paste). Changing `SESSION_SECRET` later signs everyone out.
 5. **Website Worker.** Create Turnstile (site key and secret) for `www.etchsignage.com`. Create `etch-www-api`, bind D1 `DB` to the same database, set the variable and secrets, deploy. Test `GET <worker address>/catalog` in a browser: you should see the products. Add `api.etchsignage.com` and the rate-limiting rule.
 6. **The shared secret.** Pick one long random value. Set Script Property `GAS_SECRET` in Apps Script, then `GAS_SECRET` on **both** Workers. Check: `ping` answers `secured: true`; upload a picture in the portal to confirm.
-7. **Sites.** Upload `Agent/` to the portal Pages project and hard-refresh twice (cache `etch-system-v9`). Fill `inquiryUrl` and `turnstileSiteKey` in `www/data/site.js`, upload `www/` (without `worker/`), and test on the `*.pages.dev` address: search, a product, a test request.
+7. **Sites.** Upload `Agent/` to the portal Pages project and hard-refresh twice (cache `etch-system-v10`). Fill `inquiryUrl` and `turnstileSiteKey` in `www/data/site.js`, upload `www/` (without `worker/`), and test on the `*.pages.dev` address: search, a product, a test request.
 8. **Switch the domain** (`www.etchsignage.com`) from the old host only after step 7 works.
 9. **End to end.** Sign in, refresh (stays signed in). Profile, Website: add a product with a picture; it shows on the website within about 10 minutes. Send a request from the website: it appears under Inquiries with the badge; claim it, create a quotation. Profile, Website, Photos and contact: fill in the phone, email and links.
 
@@ -47,7 +47,8 @@ Read with `node tools/q.mjs doc deploy <words>`. Owner steps are also tracked as
 | Symptom | Look at |
 |---|---|
 | Nobody can sign in ("not configured") | `SESSION_SECRET` missing on the Worker `API_URL` points to |
-| Signed out on refresh | `SESSION_SECRET` changed or missing, or a different web address; the sign-in page now says which |
+| Signed out on every refresh (pull-to-refresh too), login itself works | **The portal Worker is an old version** (it sends no session token; a red message now says so right after sign-in, and the Inquiries tab shows "Invalid action"): deploy `Agent/worker/URL_API.js` to `agent-api` |
+| Signed out on refresh, only sometimes | `SESSION_SECRET` changed or missing, or a different web address; the sign-in page now says which |
 | "Referred by" list empty, logo missing | website Worker bound to a different D1 database |
 | Quote form says "not switched on yet" | `inquiryUrl` empty in `www/data/site.js` |
 | Form refused | `ALLOWED_ORIGINS` does not include the address being used, or wrong `TURNSTILE_SECRET` |

@@ -94,5 +94,15 @@ net.doc.getElementById('restoreRetry').click();
 await sleep(400);
 ok('Try again signs the person straight back in once the server answers', !net.doc.getElementById('appView').classList.contains('hidden') && net.w.sessionRole === 'Superuser');
 
+// an OLD portal server (login works but sends no session token): the person is told why a refresh will sign them out
+const old = browser();
+const goodFetch = old.w.fetch;
+old.w.fetch = async (u, o) => { const r = await goodFetch(u, o); if (JSON.parse(o.body).action !== 'login') return r; const data = await r.json(); delete data.token; return { json: async () => data }; };
+old.w.onAuthExpired = () => {}; // an old server ignores tokens, so it never answers "expired"
+await sleep(30); await old.w.AuthManager.doLogin('ann', 'agent pass 1234'); await sleep(150);
+ok('old server: the person can still sign in and use the app', !old.doc.getElementById('appView').classList.contains('hidden'));
+ok('old server: nothing is saved, so the person is told clearly why a refresh will sign them out', !old.w.localStorage.getItem('etch_t') && /older version/.test(old.doc.getElementById('toastHost').textContent) && /URL_API\.js/.test(old.doc.getElementById('toastHost').textContent));
+ok('a current server shows no such warning', !/older version/.test((first.doc.getElementById('toastHost') || { textContent: '' }).textContent));
+
 console.log(`${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

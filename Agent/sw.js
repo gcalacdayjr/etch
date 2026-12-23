@@ -4,7 +4,7 @@
  * Strategy: network-first (always try the latest files), fall back to cache when offline.
  */
 
-const CACHE_NAME = 'etch-system-v9';
+const CACHE_NAME = 'etch-system-v10';
 const CORE_ASSETS = [
     '/',
     '/index.html',

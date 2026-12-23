@@ -21,3 +21,4 @@ One line per change; details are in `docs/FEATURES.md`. Latest entries: `node to
 - 2026-12: token diet: slim `CLAUDE.md`, `tools/q.mjs` (doc, gaps, where, log), `tools/ship.sh` (quiet tests and one-step push), `.gitignore`, `.gitattributes`; map, roles, lessons and changelog moved to `docs/`.
 - 2026-12: `docs/DEPLOY.md`: one ordered deploy guide for every batch (database, Workers, secrets and variables, Apps Script, both sites) with a troubleshooting table.
 - 2026-12: the portal API stays on the existing Worker `agent-api` (`Agent/worker/wrangler.jsonc` name changed from `newagentapi`); the website Worker and the bot are separate Workers.
+- 2026-12: sign-in against an older portal Worker (no session token) now shows a clear red message, because that is why a refresh signs the person out; cache `etch-system-v10`.

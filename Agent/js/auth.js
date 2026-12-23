@@ -74,6 +74,12 @@ const AuthManager = {
                 if (res.token) localStorage.setItem('etch_t', res.token);
             } catch (e) {}
             this._applySession(res);
+            if (!res.token && res.status !== 'FORCE_CHANGE') {
+                // The server accepted the login but sent no session token: it is an OLDER version of the portal API,
+                // so nothing can be saved and a refresh would return to the sign-in page.
+                console.warn('Login succeeded without a session token: the portal Worker is out of date.');
+                toast("This device will not stay signed in after a refresh: the portal server (agent-api) is an older version. Ask the administrator to deploy the latest Agent/worker/URL_API.js.", 'error', 20000);
+            }
         } else {
             if (feedback) feedback.innerText = res.message;
             this._clearSavedLogin();
