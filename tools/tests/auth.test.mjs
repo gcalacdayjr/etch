@@ -1,5 +1,5 @@
 // Auth + access-rule tests for Agent/worker/URL_API.js with a mocked D1.
-// Every "denied" case here is a rule from CLAUDE.md section 7d.
+// Every "denied" case here is a rule from docs/ROLES.md.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

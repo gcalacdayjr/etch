@@ -33,6 +33,8 @@ check_size() { # path limit_bytes
 }
 while IFS= read -r f; do check_size "$f" 24000; done < <(find Agent/js -name '*.js')
 check_size Agent/index.html 40000
+check_size CLAUDE.md 9500   # read at the start of every task: keep it short, put detail in docs/
+check_size README.md 5000
 check_size Agent/styles.css 40000
 check_size Agent/worker/URL_API.js 76000   # temporary allowance: split pending (needs the deploy method decided; see CODE-1)
 
@@ -70,6 +72,9 @@ NODE_NO_WARNINGS=1 node tools/tests/website-admin.test.mjs || fail=1
 
 echo "== refresh keeps you signed in (real screens + real Worker + real SQL) =="
 NODE_NO_WARNINGS=1 node tools/tests/refresh.test.mjs || fail=1
+
+echo "== lookup tools (q.mjs, ship.sh) =="
+node tools/tests/tools.test.mjs || fail=1
 
 echo "== auth + access rules =="
 node tools/tests/auth.test.mjs || fail=1

@@ -1,0 +1,3 @@
+# Generated files: shown as "differs" instead of printing thousands of lines in git diff (regenerate them, never edit)
+docs/CODEMAP.md -diff linguist-generated=true
+tools/tests/surface.snapshot.json -diff linguist-generated=true
