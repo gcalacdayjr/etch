@@ -16,7 +16,7 @@ r = q('doc', 'features', 'zzz-no-such-heading');
 ok('doc: an unknown heading says so and how to list the headings', r.code === 1 && /No heading/.test(r.out) && /doc features/.test(r.out));
 r = q('doc', 'nope');
 ok('doc: an unknown doc name lists the names', /features/.test(r.out) && /roles/.test(r.out));
-for (const n of ['roles', 'map', 'lessons', 'changelog', 'standards', 'plan', 'gaps']) { r = q('doc', n); ok(`doc: "${n}" has headings`, r.code === 0 && r.out.trim().length > 20); }
+for (const n of ['deploy', 'roles', 'map', 'lessons', 'changelog', 'standards', 'plan', 'gaps']) { r = q('doc', n); ok(`doc: "${n}" has headings`, r.code === 0 && r.out.trim().length > 20); }
 r = q('doc', 'roles', 'who');
 ok('doc: the roles table is reachable by heading', /Superuser/.test(r.out) && /Agent/.test(r.out));
 r = q('doc', 'features', 'a');
@@ -28,6 +28,8 @@ ok('gaps: lists open rows and counts', /-- \d+ open, \d+ done \(hidden\)/.test(r
 ok('gaps: finished (Done) rows are hidden but still in the file', !/^OA-1 /m.test(r.out) && /\*\*Done/.test(fs.readFileSync('docs/KNOWN-GAPS.md', 'utf8')));
 r = q('gaps', 'INQ-');
 ok('gaps: a filter narrows the list', /INQ-1/.test(r.out) && !/OA-8/.test(r.out) && !/WEB-2/.test(r.out));
+r = q('gaps', 'OA-8');
+ok('gaps: an exact ID prints the whole row', /Batch E steps/.test(r.out) && r.out.split('\n').length > 1);
 ok('gaps: each line is short', q('gaps').out.split('\n').every(l => l.length < 175));
 
 // ---- where ----

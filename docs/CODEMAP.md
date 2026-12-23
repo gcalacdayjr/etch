@@ -764,7 +764,7 @@ Worker actions: `login -> handleLogin`, `getSession -> handleGetSession`, `updat
 | `tools/tests/run-tests.sh` | 103 | 1216 |  |
 | `tools/tests/shell.test.mjs` | 122 | 2242 | App shell behaviour in jsdom: profile page, + action sheet, avatars, dashboard filters and default view. Checks behaviour only. How it looks on a phone still needs a person. |
 | `tools/tests/surface.test.mjs` | 78 | 1241 | Structure safety net for refactors: loads the real index.html script list in jsdom and checks 1. every script loads without error, |
-| `tools/tests/tools.test.mjs` | 67 | 1160 | The cheap-lookup tools (tools/q.mjs, tools/ship.sh) and the docs they depend on. |
+| `tools/tests/tools.test.mjs` | 69 | 1195 | The cheap-lookup tools (tools/q.mjs, tools/ship.sh) and the docs they depend on. |
 | `tools/tests/ui.test.mjs` | 137 | 2025 | UI behaviour tests in jsdom (no real browser): toasts, dialogs, a11y helper, modal Escape/focus. This checks behaviour, not looks: a person still needs to look at the screens on a phone. |
 | `tools/tests/unit.test.mjs` | 98 | 1424 | Unit tests: browser helpers (globals.js) and Worker handlers with a mocked D1. |
 | `tools/tests/website-admin.test.mjs` | 173 | 3897 | Portal Worker: website content management (Superuser only), on REAL SQL with the real migrations, plus an end-to-end check that what is saved here is what the public site's GET /catalog returns. |
@@ -778,10 +778,11 @@ Worker actions: `login -> handleLogin`, `getSession -> handleGetSession`, `updat
 
 | file | lines | ~tok | what it is |
 |---|---:|---:|---|
-| `CLAUDE.md` | 79 | 2185 |  |
+| `CLAUDE.md` | 80 | 2205 |  |
 | `README.md` | 38 | 861 |  |
 | `Agent/README.md` | 66 | 2620 |  |
-| `docs/CHANGELOG.md` | 21 | 874 |  |
+| `docs/CHANGELOG.md` | 22 | 916 |  |
+| `docs/DEPLOY.md` | 55 | 1541 |  |
 | `docs/FEATURES.md` | 163 | 7490 |  |
 | `docs/KNOWN-GAPS.md` | 118 | 4001 |  |
 | `docs/LESSONS.md` | 11 | 219 |  |

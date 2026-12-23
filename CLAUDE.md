@@ -3,7 +3,7 @@
 ## 0. Token diet: look things up, do not read them
 - Start of a task: this file and the README "Working Agreement". Nothing else until you know what the task touches.
 - Find code: `node tools/q.mjs where <words>` (feature or file -> files and functions). `node tools/fn.mjs <name>` prints one function. For a range use `sed -n 'A,Bp' file`. Never open a whole big file (`Agent/worker/URL_API.js`, `Agent/index.html`, anything in `docs/`).
-- Read a doc by heading: `node tools/q.mjs doc <name> [words]`. Names: features, standards, gaps, plan, map, roles, lessons, changelog. No words = list the headings.
+- Read a doc by heading: `node tools/q.mjs doc <name> [words]`. Names: features, standards, gaps, plan, map, roles, deploy, lessons, changelog. No words = list the headings.
 - Open work: `node tools/q.mjs gaps [filter]` (open rows only). Project state: `node tools/q.mjs log [n]` (latest changes).
 - Test: `bash tools/ship.sh test` (one line; details only on a failure). Ship: `GH_TOKEN=<token> bash tools/ship.sh push "message"` (tests, `git add -A`, commit, pull --rebase, push; prints one line).
 - `docs/CODEMAP.md` and `tools/tests/surface.snapshot.json` are generated: never read them whole or edit them. Regenerate with `node tools/codemap.mjs` and `node tools/tests/surface.test.mjs --update`.
@@ -12,6 +12,7 @@
 | Task touches | Read |
 |---|---|
 | Who can see or do what | `node tools/q.mjs doc roles` |
+| Deploying: database, Workers, secrets | `node tools/q.mjs doc deploy` |
 | What a feature does / its rules | `node tools/q.mjs doc features <words>` |
 | File-by-file map | `node tools/q.mjs doc map` |
 | Lessons learned | `node tools/q.mjs doc lessons` |

@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import { execSync } from 'node:child_process';
 
 const DOCS = { features: 'docs/FEATURES.md', standards: 'docs/STANDARDS.md', gaps: 'docs/KNOWN-GAPS.md', plan: 'docs/PLAN-WWW-CONTENT.md', map: 'docs/REPO-MAP.md',
-  roles: 'docs/ROLES.md', lessons: 'docs/LESSONS.md', changelog: 'docs/CHANGELOG.md', claude: 'CLAUDE.md', readme: 'README.md' };
+  roles: 'docs/ROLES.md', deploy: 'docs/DEPLOY.md', lessons: 'docs/LESSONS.md', changelog: 'docs/CHANGELOG.md', claude: 'CLAUDE.md', readme: 'README.md' };
 const MAX_LINES = 150;
 const read = (f) => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n');
 const cut = (t, n) => (t.length > n ? t.slice(0, n - 1) + '…' : t);
@@ -45,13 +45,15 @@ if (cmd === 'doc') {
 } else if (cmd === 'gaps') {
   const rows = read(DOCS.gaps).split('\n').filter(l => /^\| [A-Z]+-\d+ \|/.test(l));
   const done = rows.filter(l => /\*\*Done/.test(l)).length;
+  const exact = args.length === 1 && rows.find(l => l.startsWith(`| ${args[0].toUpperCase()} |`));
+  if (exact) { console.log(exact.split('|').map(x => x.trim()).filter(Boolean).join('\n  ')); process.exit(0); }
   const open = rows.filter(l => !/\*\*Done/.test(l) && (!args.length || matches(l, args)));
   for (const l of open) {
     const c = l.split('|').map(x => x.trim());
     const pri = (c[c.length - 2] || '').replace(/\*/g, '');
     console.log(`${c[1]}  ${/^[HML]$/.test(pri) ? '[' + pri + '] ' : ''} ${cut(c[2].replace(/\*\*/g, ''), 120)}`);
   }
-  console.log(`-- ${open.length} open${args.length ? ' matching "' + args.join(' ') + '"' : ''}, ${done} done (hidden). Full row: node tools/q.mjs doc gaps <ID>`);
+  console.log(`-- ${open.length} open${args.length ? ' matching "' + args.join(' ') + '"' : ''}, ${done} done (hidden). Full row: node tools/q.mjs gaps <ID>`);
 } else if (cmd === 'where') {
   if (!args.length) { console.log('Usage: node tools/q.mjs where <words>'); process.exit(1); }
   let n = 0;
