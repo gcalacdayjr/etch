@@ -18,7 +18,7 @@ Things we know about and chose not to do yet. Nothing here is forgotten and noth
 | OA-7 | Batch C step: set `inquiryUrl` in `www/data/site.js` to the Worker address and upload `www/` again. Until then the site shows only its built-in list | The live catalog, logo, photos, contact details and agent list switch on |
 | OA-8 | Batch E steps: make sure migrations `001` and `003` have run, deploy the Agent Worker, upload `Agent/` (cache `etch-system-v8`), then send a test request from the website form and open it under Inquiries | The Inquiries tab works and the badge shows new requests |
 | OA-9 | **Decided (December 2026): keep the old Worker `agent-api` as the portal API.** `Agent/worker/wrangler.jsonc` now names it `agent-api`, so `API_URL` and everyone's sign-in stay as they are. Delete the extra Worker `newagentapi` in the dashboard if it exists. A Git deploy of that folder updates `agent-api` and keeps its secrets and variables (`keep_vars`) | Two copies of the portal API would confuse deploys and secrets |
-| OA-10 | Batch D steps: make sure migrations `002` and `004` have run, the Agent Worker has `GAS_URL` (and `GAS_SECRET` once set), deploy it, upload `Agent/` (cache `etch-system-v9`), then open Profile, Website | The Website manager works; it edits the same data the public site serves |
+| OA-10 | Batch D steps: follow `docs/DEPLOY.md` (database migrations, Apps Script, secrets, connect each project to GitHub, then the sites). The Website manager edits the same data the public site serves | The Website manager works |
 | OA-4 | Upload the latest `Agent/` to Pages and hard-refresh twice (cache name is in `Agent/sw.js`) | Old phones keep old files until the service worker updates |
 
 ## Security

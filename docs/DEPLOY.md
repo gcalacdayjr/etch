@@ -1,56 +1,58 @@
-# Deploy guide: every batch, in order (database, Workers, secrets, sites)
+# Deploy guide: everything deploys from GitHub (database, Workers, secrets, sites)
 
-Read with `node tools/q.mjs doc deploy <words>`. Owner steps are also tracked as OA-rows in `docs/KNOWN-GAPS.md`. Pushing to `main` deploys nothing: every step below is done by the owner.
+Read with `node tools/q.mjs doc deploy <words>`. Owner steps are tracked as OA-rows in `docs/KNOWN-GAPS.md`. A push to `main` rebuilds every connected Cloudflare project that watches the changed folder, so do the database steps BEFORE pushing code that needs them.
 
-## What exists
-| Part | What it is | Where it runs |
-|---|---|---|
-| Portal site | `Agent/` | Cloudflare Pages (upload the folder) |
-| Portal API | `Agent/worker/URL_API.js` | Worker `agent-api` (decided December 2026: the old Worker is the one we keep) |
-| Website | `www/` without `www/worker/` | Cloudflare Pages (upload the folder) |
-| Website API | `www/worker/inquiry-api.js` | Worker `etch-www-api`, address `api.etchsignage.com` |
-| Messenger bot | `ai-messenger-bot/` | Worker `etch-auto-reply` (not changed by these batches) |
-| File service | `shared/gas/code.gs` | Google Apps Script web app (pictures into Drive) |
-| Database | one D1 database (`agentetch`) | **shared**: the portal Worker AND the website Worker bind the same one |
+## The five Cloudflare projects (all connected to the same GitHub repo `gcalacdayjr/etch`, branch `main`)
+| Cloudflare project (its name must equal `name` in the config file) | Root directory | Config file | Serves | Address |
+|---|---|---|---|---|
+| `agent-api` (Worker, the existing one) | `Agent/worker` | `wrangler.jsonc` | portal API | `agent-api.gcalacdayjr.workers.dev` (unchanged) |
+| `etch-www-api` (Worker) | `www/worker` | `wrangler.jsonc` | website API | `api.etchsignage.com` (set by the config) |
+| `etch-auto-reply` (Worker) | `ai-messenger-bot` | `wrangler.toml` | Messenger bot | `chat-api.etchsignage.com` (set by the config) |
+| `etch-portal` (Worker with static files) | `Agent` | `wrangler.jsonc` + `.assetsignore` | portal site | your portal address |
+| `etch-website` (Worker with static files) | `www` | `wrangler.jsonc` + `.assetsignore` | public website | `www.etchsignage.com` |
 
-## Settings per part (names are exact and case sensitive)
-**Portal Worker**
-- Binding: D1 `DB` -> `agentetch`.
-- Secrets: `SESSION_SECRET` (required, long random; without it nobody can sign in), `GAS_URL` (the Apps Script web app address), `GAS_SECRET` (after step 6), `FINANCE_API_KEY` (only if the master finance dashboard reads from here; give it the same value there as `apiKey`).
-- `Agent/worker/wrangler.jsonc` (Git deploy): `name` is `agent-api` (it must equal the Worker's real name), `main` is `URL_API.js`, binding is `DB`, `keep_vars: true`. The Worker keeps its secrets and variables when deployed from Git. Never rename it: a new name is a new Worker with NO secrets and a new address.
-- `API_URL` in `Agent/js/globals.js` is `https://agent-api.gcalacdayjr.workers.dev/` and stays as it is, so nobody has to sign in again. If a second Worker `newagentapi` exists in the dashboard, delete it.
+Not from Git: the **D1 database** `agentetch` (SQL files are run by hand) and the **Apps Script** file service (`shared/gas/code.gs` is pasted in by hand).
+The `.assetsignore` files keep the `worker/` folders, config files and READMEs out of the published sites. In each project the Build settings are: Root directory as above, Build command empty, Deploy command left at `npx wrangler deploy`.
 
-**Website Worker `etch-www-api`**
-- Binding: D1 `DB` -> the **same** `agentetch` (it reads `accounts` for the "Referred by" list and `app_config` for the logo).
-- Variable: `ALLOWED_ORIGINS` = `https://www.etchsignage.com` (add your `*.pages.dev` address while testing). It is the website's address, not the API's.
-- Secrets: `TURNSTILE_SECRET`, `GAS_URL` (same address as the portal), `GAS_SECRET` (same value as the portal). Optional: `PAGE_ACCESS_TOKEN` and `OWNER_PSID` (same as the bot, for a Messenger alert on each request), `IP_SALT` (any random text).
-- Domain: custom domain `api.etchsignage.com` plus one free rate-limiting rule (`www/README.md`, "Protect the API").
+## Variables and secrets (the part that is easy to get wrong)
+- Set them in the Worker's **Settings, Variables and Secrets** (runtime). Do NOT use Settings, Build, "Build variables and secrets": those exist only while building and the running Worker cannot see them.
+- A Git deploy keeps existing secrets. Plain variables written in a config file (`vars`) are re-applied on every deploy, so change them in the file, not in the dashboard.
+- Names are exact and case sensitive. Make long random values with `openssl rand -hex 32` or a password manager (40+ characters).
 
-**Messenger bot** (unchanged): secrets `VERIFY_TOKEN`, `PAGE_ACCESS_TOKEN`, `OWNER_PSID`, `GEMINI_API_KEY`; optional `model`, `PRICING_DATE`, `PRICING_MATRIX`; KV `BOT_STATE`. Without `model` the bot picks its Gemini model by date (it changes on 2027-01-01): set `model` to choose it yourself.
+| Worker | Binding | Plain variable (in the repo config) | Secrets (dashboard) |
+|---|---|---|---|
+| `agent-api` | D1 `DB` -> `agentetch` | none | `SESSION_SECRET` (required), `GAS_URL`, `GAS_SECRET`, `FINANCE_API_KEY` (only if the finance dashboard reads from here) |
+| `etch-www-api` | D1 `DB` -> the same `agentetch` | `ALLOWED_ORIGINS` = the website addresses (`https://www.etchsignage.com`, plus the test address) | `TURNSTILE_SECRET`, `GAS_URL`, `GAS_SECRET`; optional `PAGE_ACCESS_TOKEN`, `OWNER_PSID` (same as the bot), `IP_SALT` |
+| `etch-auto-reply` | KV `BOT_STATE` (in its toml) | optional `model`, `PRICING_DATE`, `PRICING_MATRIX` | `VERIFY_TOKEN`, `PAGE_ACCESS_TOKEN`, `OWNER_PSID`, `GEMINI_API_KEY` |
+| Apps Script | none | none | Script Property `GAS_SECRET` (same value as both API Workers); `ROOT_FOLDER_ID` stays |
+| `etch-portal`, `etch-website` | none | none | none (static files). The website's two settings live in `www/data/site.js`: `inquiryUrl` = `https://api.etchsignage.com`, `turnstileSiteKey` = the public Turnstile site key |
 
-**Apps Script**: Script Property `GAS_SECRET` (same value as both Workers). `ROOT_FOLDER_ID` stays as it is.
-
-**Website files** (`www/data/site.js`, edited before uploading): `inquiryUrl` = the Website Worker address (`https://api.etchsignage.com`), `turnstileSiteKey` = the public Turnstile site key. Contact details are no longer edited here: use the portal (Profile, Website).
+Notes: `GAS_URL` is the same Apps Script web app address in both API Workers. The Gemini model changes by date on 2027-01-01 unless `model` is set. Contact details, product list and photos are no longer files: they are edited in the portal (Profile, Website).
 
 ## Steps, in this order
-1. **Back up.** D1 console: `SELECT * FROM accounts;` and keep the result (or `wrangler d1 export`). Portal migration `001` is already done.
-2. **Database.** In the D1 console of `agentetch`, run these files from `www/worker/migrations/` in order: `001_inquiries.sql`, `002_site_content.sql`, `003_inquiries_workflow.sql`, `004_seed_site_content.sql`. `003` runs **once** ("duplicate column name" means it already ran, fine). `001`, `002` and `004` are safe to re-run. Check: `SELECT COUNT(*) FROM site_products;` gives 8, and `PRAGMA table_info(inquiries);` lists `assigned_agent_id`.
-3. **Apps Script.** Replace the project's code with `shared/gas/code.gs`, then Deploy, Manage deployments, edit the existing web app, Version: New version (same deployment, so the address does not change). No secret yet, so nothing can break.
-4. **Portal Worker** (`agent-api`). Check that `SESSION_SECRET`, `GAS_URL` and (if used) `FINANCE_API_KEY` already exist on it; if `SESSION_SECRET` is missing, create a long random value for it (for example `openssl rand -hex 32`, or a password manager's 40+ character password) Then deploy the new code (Git or paste). Changing `SESSION_SECRET` later signs everyone out.
-5. **Website Worker.** Create Turnstile (site key and secret) for `www.etchsignage.com`. Create `etch-www-api`, bind D1 `DB` to the same database, set the variable and secrets, deploy. Test `GET <worker address>/catalog` in a browser: you should see the products. Add `api.etchsignage.com` and the rate-limiting rule.
-6. **The shared secret.** Pick one long random value. Set Script Property `GAS_SECRET` in Apps Script, then `GAS_SECRET` on **both** Workers. Check: `ping` answers `secured: true`; upload a picture in the portal to confirm.
-7. **Sites.** Upload `Agent/` to the portal Pages project and hard-refresh twice (cache `etch-system-v10`). Fill `inquiryUrl` and `turnstileSiteKey` in `www/data/site.js`, upload `www/` (without `worker/`), and test on the `*.pages.dev` address: search, a product, a test request.
-8. **Switch the domain** (`www.etchsignage.com`) from the old host only after step 7 works.
-9. **End to end.** Sign in, refresh (stays signed in). Profile, Website: add a product with a picture; it shows on the website within about 10 minutes. Send a request from the website: it appears under Inquiries with the badge; claim it, create a quotation. Profile, Website, Photos and contact: fill in the phone, email and links.
+1. **Back up.** In the D1 console run `SELECT * FROM accounts;` and keep the result (old plaintext passwords are upgraded to hashes at each person's next sign-in). Portal migration `001` is already done.
+2. **Database.** In the D1 console of `agentetch`, run the files in `www/worker/migrations/` in order: `001_inquiries.sql`, `002_site_content.sql`, `003_inquiries_workflow.sql`, `004_seed_site_content.sql`. `003` runs once ("duplicate column name" means it already ran); the others are safe to re-run. Check: `SELECT COUNT(*) FROM site_products;` is 8 and `PRAGMA table_info(inquiries);` lists `assigned_agent_id`.
+3. **Apps Script.** Replace the project code with `shared/gas/code.gs`, then Deploy, Manage deployments, edit the existing web app, Version: New version (same deployment, same address).
+4. **Create the secrets, then connect Git, one Worker at a time** (Workers & Pages, the Worker, Settings, Build, Connect Git repository; first time only: install the Cloudflare GitHub app on the repo). Start with `agent-api` (existing: connect, root `Agent/worker`, check `SESSION_SECRET` and `GAS_URL` exist), then `etch-www-api` (Create, Import a repository, root `www/worker`; add its secrets; create the Turnstile widget for `www.etchsignage.com` first), then `etch-auto-reply` if you want the bot on Git too. If a Worker of that name already exists from pasted code, connect Git to that one instead of creating another.
+5. **Check the APIs before the sites.** Open `https://api.etchsignage.com/catalog` (products appear). Add the free rate-limiting rule for that hostname (`www/README.md`, "Protect the API"). Sign in to the portal: it works and a refresh keeps you signed in.
+6. **The shared file secret.** Choose one long random value: put it in the Apps Script Property `GAS_SECRET`, then in `GAS_SECRET` on **both** API Workers. Check: upload a picture in the portal (Profile, Website). To roll back, delete the Script Property.
+7. **The two sites.** Put `inquiryUrl` and `turnstileSiteKey` into `www/data/site.js` and push. Create `etch-portal` (root `Agent`) and `etch-website` (root `www`) from the repo. Test on their `*.workers.dev` addresses: portal sign-in, then website search, a product, a test request.
+8. **Domains.** Add the website's domain to `etch-website` and the portal's domain to `etch-portal` (Settings, Domains and Routes). The old DNS record (for example the Blogger CNAME) must be removed first. Do this only after step 7 works.
+9. **End to end.** A test request from the website appears under Inquiries with the badge; claim it and create a quotation. In Profile, Website add a product with a picture, set the contact details and the two photos; they show on the website within about 10 minutes.
+
+Later updates: push to `main`; each project rebuilds when its folder changed (optional watch paths in Settings, Build: portal site include `Agent/*` exclude `Agent/worker/*`; website include `www/*` exclude `www/worker/*`). After a portal change, hard-refresh once.
 
 ## If something is wrong
 | Symptom | Look at |
 |---|---|
-| Nobody can sign in ("not configured") | `SESSION_SECRET` missing on the Worker `API_URL` points to |
-| Signed out on every refresh (pull-to-refresh too), login itself works | **The portal Worker is an old version** (it sends no session token; a red message now says so right after sign-in, and the Inquiries tab shows "Invalid action"): deploy `Agent/worker/URL_API.js` to `agent-api` |
-| Signed out on refresh, only sometimes | `SESSION_SECRET` changed or missing, or a different web address; the sign-in page now says which |
-| "Referred by" list empty, logo missing | website Worker bound to a different D1 database |
+| Build fails "name must match" | the Worker's dashboard name differs from `name` in its config file |
+| Build fails "Missing entry-point" | Root directory wrong (must hold the config file) |
+| Nobody can sign in ("not configured") | `SESSION_SECRET` missing on `agent-api` (set under Variables and Secrets, not Build variables) |
+| Signed out on every refresh, login itself works | `agent-api` is an old version (no session token; a red message says so after sign-in; the Inquiries tab shows "Invalid action"): deploy it |
+| Signed out only sometimes | `SESSION_SECRET` changed or missing, a different web address, or a private or in-app browser |
+| "Referred by" empty, logo missing | `etch-www-api` bound to a different D1 database |
 | Quote form says "not switched on yet" | `inquiryUrl` empty in `www/data/site.js` |
-| Form refused | `ALLOWED_ORIGINS` does not include the address being used, or wrong `TURNSTILE_SECRET` |
-| Pictures do not upload | `GAS_URL`, or `GAS_SECRET` differs between the script and a Worker (delete the Script Property to roll back) |
+| Form refused | `ALLOWED_ORIGINS` lacks the address in use, or wrong `TURNSTILE_SECRET` |
+| Pictures do not upload | `GAS_URL`, or `GAS_SECRET` differs between the script and a Worker |
 | "not set up yet" in Inquiries or Website | migrations `001` to `004` not run in the database the Worker is bound to |
+| A site shows 404 or an empty page | the config's `assets.directory` or the Root directory is wrong |

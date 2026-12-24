@@ -73,6 +73,9 @@ NODE_NO_WARNINGS=1 node tools/tests/website-admin.test.mjs || fail=1
 echo "== refresh keeps you signed in (real screens + real Worker + real SQL) =="
 NODE_NO_WARNINGS=1 node tools/tests/refresh.test.mjs || fail=1
 
+echo "== deploy config files (names, shared database, published folders) =="
+node tools/tests/deploy-config.test.mjs || fail=1
+
 echo "== lookup tools (q.mjs, ship.sh) =="
 node tools/tests/tools.test.mjs || fail=1
 

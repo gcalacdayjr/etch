@@ -755,13 +755,14 @@ Worker actions: `login -> handleLogin`, `getSession -> handleGetSession`, `updat
 | file | lines | ~tok | what it is |
 |---|---:|---:|---|
 | `tools/tests/auth.test.mjs` | 245 | 4434 | Auth + access-rule tests for Agent/worker/URL_API.js with a mocked D1. Every "denied" case here is a rule from docs/ROLES.md. |
+| `tools/tests/deploy-config.test.mjs` | 48 | 1003 | The Cloudflare config files that make "deploy from GitHub" work (see docs/DEPLOY.md). |
 | `tools/tests/gas.test.mjs` | 104 | 1957 | Tests for the shared Apps Script (shared/gas/code.gs) using in-memory stand-ins for Drive and friends. |
 | `tools/tests/inquiries-ui.test.mjs` | 209 | 4800 | The Inquiries tab and detail screen in jsdom, driven through the real index.html and scripts. (The server-side rules are tested separately against real SQL in inquiries.test.mjs.) |
 | `tools/tests/inquiries.test.mjs` | 174 | 3580 | Portal Worker: the inquiries inbox actions, tested against REAL SQL (SQLite) with the real migrations. |
 | `tools/tests/inquiry.test.mjs` | 181 | 3294 | Tests for the public inquiry Worker (www/worker/inquiry-api.js) with a mocked D1 and mocked outside calls. |
 | `tools/tests/migrations.test.mjs` | 93 | 2194 | Runs the real SQL migrations (and the SQL the inquiry Worker uses) against an in-memory SQLite, which is what D1 is. Catches typos, wrong column names and "not safe to re-run" mistakes before they reach the real database. |
 | `tools/tests/refresh.test.mjs` | 108 | 2059 | "Refreshing the portal keeps you signed in": the real portal screens talk to the real Worker (real SQL) in a simulated browser. Browser 1 signs in; browser 2 starts with the same saved storage (that is what a refresh is). |
-| `tools/tests/run-tests.sh` | 103 | 1216 |  |
+| `tools/tests/run-tests.sh` | 106 | 1248 |  |
 | `tools/tests/shell.test.mjs` | 122 | 2242 | App shell behaviour in jsdom: profile page, + action sheet, avatars, dashboard filters and default view. Checks behaviour only. How it looks on a phone still needs a person. |
 | `tools/tests/surface.test.mjs` | 78 | 1241 | Structure safety net for refactors: loads the real index.html script list in jsdom and checks 1. every script loads without error, |
 | `tools/tests/tools.test.mjs` | 69 | 1204 | The cheap-lookup tools (tools/q.mjs, tools/ship.sh) and the docs they depend on. |
@@ -781,10 +782,10 @@ Worker actions: `login -> handleLogin`, `getSession -> handleGetSession`, `updat
 | `CLAUDE.md` | 80 | 2205 |  |
 | `README.md` | 38 | 861 |  |
 | `Agent/README.md` | 66 | 2620 |  |
-| `docs/CHANGELOG.md` | 24 | 1006 |  |
-| `docs/DEPLOY.md` | 56 | 1719 |  |
+| `docs/CHANGELOG.md` | 25 | 1078 |  |
+| `docs/DEPLOY.md` | 58 | 1964 |  |
 | `docs/FEATURES.md` | 164 | 7557 |  |
-| `docs/KNOWN-GAPS.md` | 118 | 4018 |  |
+| `docs/KNOWN-GAPS.md` | 118 | 4004 |  |
 | `docs/LESSONS.md` | 11 | 219 |  |
 | `docs/PLAN-WWW-CONTENT.md` | 75 | 2276 |  |
 | `docs/REPO-MAP.md` | 22 | 865 |  |

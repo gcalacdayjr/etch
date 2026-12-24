@@ -1,0 +1,18 @@
+{
+  "name": "etch-www-api",
+  "main": "inquiry-api.js",
+  "compatibility_date": "2026-12-05",
+  "routes": [
+    { "pattern": "api.etchsignage.com", "custom_domain": true }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "agentetch",
+      "database_id": "46d38b2d-7446-4fb9-9353-f51affc84179"
+    }
+  ],
+  "vars": {
+    "ALLOWED_ORIGINS": "https://www.etchsignage.com,https://etch-website.gcalacdayjr.workers.dev"
+  }
+}
