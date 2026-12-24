@@ -24,6 +24,8 @@ The customer-facing site for **www.etchsignage.com**: fast, modern, free to run.
 3. Run `bash tools/tests/run-tests.sh`, then upload the folder again (see below).
 
 ## Go live (one time)
+
+> The current, complete steps (GitHub deploys, secrets, `test.etchsignage.com` first, then `www.etchsignage.com`) are in `docs/DEPLOY.md`. The list below is the older Pages-upload version, kept for reference.
 1. **D1:** open the same D1 database the portal uses, Console, and run these files from `worker/migrations/` in order: `001`, `002`, `003`, `004`.
 2. **Spam check (free):** Cloudflare dashboard, Turnstile, add a widget for `www.etchsignage.com`. Put the **site key** in `data/site.js` (`turnstileSiteKey`) and keep the **secret** for step 3.
 3. **Worker:** create a Worker named `etch-www-api`, paste `worker/inquiry-api.js`, add the D1 binding named `DB`, then add settings:

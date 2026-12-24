@@ -755,7 +755,7 @@ Worker actions: `login -> handleLogin`, `getSession -> handleGetSession`, `updat
 | file | lines | ~tok | what it is |
 |---|---:|---:|---|
 | `tools/tests/auth.test.mjs` | 245 | 4434 | Auth + access-rule tests for Agent/worker/URL_API.js with a mocked D1. Every "denied" case here is a rule from docs/ROLES.md. |
-| `tools/tests/deploy-config.test.mjs` | 48 | 1003 | The Cloudflare config files that make "deploy from GitHub" work (see docs/DEPLOY.md). |
+| `tools/tests/deploy-config.test.mjs` | 49 | 1036 | The Cloudflare config files that make "deploy from GitHub" work (see docs/DEPLOY.md). |
 | `tools/tests/gas.test.mjs` | 104 | 1957 | Tests for the shared Apps Script (shared/gas/code.gs) using in-memory stand-ins for Drive and friends. |
 | `tools/tests/inquiries-ui.test.mjs` | 209 | 4800 | The Inquiries tab and detail screen in jsdom, driven through the real index.html and scripts. (The server-side rules are tested separately against real SQL in inquiries.test.mjs.) |
 | `tools/tests/inquiries.test.mjs` | 174 | 3580 | Portal Worker: the inquiries inbox actions, tested against REAL SQL (SQLite) with the real migrations. |
@@ -783,9 +783,9 @@ Worker actions: `login -> handleLogin`, `getSession -> handleGetSession`, `updat
 | `README.md` | 38 | 861 |  |
 | `Agent/README.md` | 66 | 2620 |  |
 | `docs/CHANGELOG.md` | 25 | 1078 |  |
-| `docs/DEPLOY.md` | 58 | 1964 |  |
+| `docs/DEPLOY.md` | 59 | 2216 |  |
 | `docs/FEATURES.md` | 164 | 7557 |  |
-| `docs/KNOWN-GAPS.md` | 118 | 4004 |  |
+| `docs/KNOWN-GAPS.md` | 119 | 4071 |  |
 | `docs/LESSONS.md` | 11 | 219 |  |
 | `docs/PLAN-WWW-CONTENT.md` | 75 | 2276 |  |
 | `docs/REPO-MAP.md` | 22 | 865 |  |

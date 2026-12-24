@@ -13,6 +13,6 @@
     }
   ],
   "vars": {
-    "ALLOWED_ORIGINS": "https://www.etchsignage.com,https://etch-website.gcalacdayjr.workers.dev"
+    "ALLOWED_ORIGINS": "https://www.etchsignage.com,https://etchsignage.com,https://test.etchsignage.com"
   }
 }

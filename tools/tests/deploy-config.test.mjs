@@ -26,7 +26,8 @@ ok('API entry points exist', fs.existsSync('Agent/worker/' + portalApi.main) && 
 
 // the website API
 ok('website API: custom domain api.etchsignage.com', (wwwApi.routes || []).some(r => r.pattern === 'api.etchsignage.com' && r.custom_domain === true));
-ok('website API: ALLOWED_ORIGINS includes the real website address', String(wwwApi.vars && wwwApi.vars.ALLOWED_ORIGINS).split(',').includes('https://www.etchsignage.com'));
+const origins = String(wwwApi.vars && wwwApi.vars.ALLOWED_ORIGINS).split(',');
+ok('website API: ALLOWED_ORIGINS has the live address (www), the bare domain and the test address', ['https://www.etchsignage.com', 'https://etchsignage.com', 'https://test.etchsignage.com'].every(o => origins.includes(o)));
 ok('website API: allowed origins are https and exact (no wildcard)', String(wwwApi.vars.ALLOWED_ORIGINS).split(',').every(o => /^https:\/\/[a-z0-9.-]+$/.test(o)));
 ok('website API: no secret value is kept in the file (secrets are set in the dashboard)', !Object.keys(wwwApi.vars || {}).some(k => /SECRET|TOKEN|KEY|SALT|GAS/i.test(k)) && !/SECRET|keep_vars/.test(JSON.stringify(portalApi.vars || {})));
 
